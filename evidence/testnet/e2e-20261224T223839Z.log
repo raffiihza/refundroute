@@ -1,0 +1,169 @@
+### RR01 merchant opens O7 for 100.00, bound to the payer
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 211cfed66f6ddf80ed125de971cdcf118752321f35afc729a55b3cf6b87cf10e
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/211cfed66f6ddf80ed125de971cdcf118752321f35afc729a55b3cf6b87cf10e
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Opened (opened), order: "14f729cacc86be797c00415109a00a643ad70a7fd94ed57265a3c7b434575bd1", payer: "GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA", price: "1000000000", pay_until: 1798152519, dispute_until: 1798155519
+null
+
+### RR02 pay with a different price
+❌ error: transaction simulation failed: HostError: Error(Contract, #5)
+
+### RR01 payer pays 100.00
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 3c23e5a62ac0723d1af4b876d90c8e3dd350ea1db02f2c037139dec3d7b84ded
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/3c23e5a62ac0723d1af4b876d90c8e3dd350ea1db02f2c037139dec3d7b84ded
+📅 CA7MVFHFIOGYTMVVJCALDMMEEYWL6XXG53WMJCKUKFGXQT6OTCINSZDO - Success - Event: [{"symbol":"transfer"},{"address":"GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA"},{"address":"CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK"},{"string":"TUSD7:GBWXCPQXWUBWBK3VFJF6OCOQ7XDE766ZBP43JFAAAKE7S6K64P6RGRI4"}] = {"i128":"1000000000"}
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Paid (paid), order: "14f729cacc86be797c00415109a00a643ad70a7fd94ed57265a3c7b434575bd1", amount: "1000000000", version: 1
+null
+
+### RR01 payer pays again
+❌ error: transaction simulation failed: HostError: Error(Contract, #3)
+
+### RR03 refund R1: 70.00 at v1
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: afd1b1b9db7fdc54998c9a94e5bd842ad68b460d9c618b405613a01d1a9d427c
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/afd1b1b9db7fdc54998c9a94e5bd842ad68b460d9c618b405613a01d1a9d427c
+📅 CA7MVFHFIOGYTMVVJCALDMMEEYWL6XXG53WMJCKUKFGXQT6OTCINSZDO - Success - Event: [{"symbol":"transfer"},{"address":"CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK"},{"address":"GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA"},{"string":"TUSD7:GBWXCPQXWUBWBK3VFJF6OCOQ7XDE766ZBP43JFAAAKE7S6K64P6RGRI4"}] = {"i128":"700000000"}
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Refunded (refunded), order: "14f729cacc86be797c00415109a00a643ad70a7fd94ed57265a3c7b434575bd1", request: "df3acb33896fcab8c9fcdf7222a119739db58e7981b65cd6f8b141f708573109", amount: "700000000", remaining: "300000000", version: 2
+{"expected_version":1,"phase":"Partial","remaining":"300000000","value":"700000000","version":2}
+
+### RR04 replay R1 unchanged (stored receipt, no transfer)
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 5858b275e26252c5ba9645832be9958877470cba9bfbd1e37f9c786a78fe1ca4
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/5858b275e26252c5ba9645832be9958877470cba9bfbd1e37f9c786a78fe1ca4
+{"expected_version":1,"phase":"Partial","remaining":"300000000","value":"700000000","version":2}
+
+### RR04 reuse R1 with 30.00
+❌ error: transaction simulation failed: HostError: Error(Contract, #8)
+
+### RR05 refund R2 approved against stale v1
+❌ error: transaction simulation failed: HostError: Error(Contract, #4)
+
+### RR03 refund R2: 50.00 at v2 (30.00 left)
+❌ error: transaction simulation failed: HostError: Error(Contract, #7)
+
+### RR03 refund R3: 30.00 at v2
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: c0b72cb822ba7c054eb3449af6239e7c90ed3ea69a17e078cdee2fec2dd50e80
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/c0b72cb822ba7c054eb3449af6239e7c90ed3ea69a17e078cdee2fec2dd50e80
+📅 CA7MVFHFIOGYTMVVJCALDMMEEYWL6XXG53WMJCKUKFGXQT6OTCINSZDO - Success - Event: [{"symbol":"transfer"},{"address":"CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK"},{"address":"GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA"},{"string":"TUSD7:GBWXCPQXWUBWBK3VFJF6OCOQ7XDE766ZBP43JFAAAKE7S6K64P6RGRI4"}] = {"i128":"300000000"}
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Refunded (refunded), order: "14f729cacc86be797c00415109a00a643ad70a7fd94ed57265a3c7b434575bd1", request: "fd773a03c9dfd03e6f6f95022aec8e071cc15688abff2a85eb071a6f00aaad7e", amount: "300000000", remaining: "0", version: 3
+{"expected_version":2,"phase":"Refunded","remaining":"0","value":"300000000","version":3}
+
+### RR03 merchant release before the dispute deadline
+❌ error: transaction simulation failed: HostError: Error(Contract, #11)
+
+### RR03 final state
+ℹ️  Simulation identified as read-only. Send by rerunning with `--send=yes`.
+{"dispute_until":1798155519,"hold":false,"opened_ledger":6425653,"paid":"1000000000","pay_until":1798152519,"payer":"GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA","phase":"Refunded","price":"1000000000","refunded":"1000000000","released":"0","version":3}
+
+### RR07 merchant opens H1 for 50.00, dispute window 150s
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 9e10462d3aefb866f1ab6954425c4f8a15f1d86a066315f7d362051241a0f79a
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/9e10462d3aefb866f1ab6954425c4f8a15f1d86a066315f7d362051241a0f79a
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Opened (opened), order: "9aa6851ab7cc8e443cc5a8a098e0cf50507ab2757014d3a7f86cf68a081192d5", payer: "GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA", price: "500000000", pay_until: 1798152005, dispute_until: 1798152095
+null
+
+### RR07 payer pays 50.00
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 7a5762d940801b0d4a524775d394e4b5aed4a556e8d76692f044a59808ad577f
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/7a5762d940801b0d4a524775d394e4b5aed4a556e8d76692f044a59808ad577f
+📅 CA7MVFHFIOGYTMVVJCALDMMEEYWL6XXG53WMJCKUKFGXQT6OTCINSZDO - Success - Event: [{"symbol":"transfer"},{"address":"GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA"},{"address":"CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK"},{"string":"TUSD7:GBWXCPQXWUBWBK3VFJF6OCOQ7XDE766ZBP43JFAAAKE7S6K64P6RGRI4"}] = {"i128":"500000000"}
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Paid (paid), order: "9aa6851ab7cc8e443cc5a8a098e0cf50507ab2757014d3a7f86cf68a081192d5", amount: "500000000", version: 1
+null
+
+### RR07 payer places hold
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: b115281b4e5a9f09dc9a6e53fda6085b8cc7fe708555cd2918d516715f12091b
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/b115281b4e5a9f09dc9a6e53fda6085b8cc7fe708555cd2918d516715f12091b
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Held (held), order: "9aa6851ab7cc8e443cc5a8a098e0cf50507ab2757014d3a7f86cf68a081192d5", active: true, version: 2
+null
+
+### RR07 refund 10.00 during the hold
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 4e779beba9bf998d7ba9ebd8aeae53b967fdfca7eb5eed938654cfff4df48b44
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/4e779beba9bf998d7ba9ebd8aeae53b967fdfca7eb5eed938654cfff4df48b44
+📅 CA7MVFHFIOGYTMVVJCALDMMEEYWL6XXG53WMJCKUKFGXQT6OTCINSZDO - Success - Event: [{"symbol":"transfer"},{"address":"CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK"},{"address":"GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA"},{"string":"TUSD7:GBWXCPQXWUBWBK3VFJF6OCOQ7XDE766ZBP43JFAAAKE7S6K64P6RGRI4"}] = {"i128":"100000000"}
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Refunded (refunded), order: "9aa6851ab7cc8e443cc5a8a098e0cf50507ab2757014d3a7f86cf68a081192d5", request: "e848e03343ff9bdd898e81653429762f1211c24cd1a3f4f887cf6e8e0c66829c", amount: "100000000", remaining: "400000000", version: 3
+{"expected_version":2,"phase":"Partial","remaining":"400000000","value":"100000000","version":3}
+
+### RR07 release after the deadline, hold still active
+❌ error: transaction simulation failed: HostError: Error(Contract, #13)
+
+### RR07 payer clears hold, confirming 40.00 remaining
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 66551830b4a7d490625fb25a1ce600d8786c07f751bf0a36c40512df17442742
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/66551830b4a7d490625fb25a1ce600d8786c07f751bf0a36c40512df17442742
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Held (held), order: "9aa6851ab7cc8e443cc5a8a098e0cf50507ab2757014d3a7f86cf68a081192d5", active: false, version: 4
+null
+
+### RR07 merchant releases 40.00
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 74887fc30b2d6a9f072e4bbaf40506d99cee5c950766b8a9901d9237c6b942cc
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/74887fc30b2d6a9f072e4bbaf40506d99cee5c950766b8a9901d9237c6b942cc
+📅 CA7MVFHFIOGYTMVVJCALDMMEEYWL6XXG53WMJCKUKFGXQT6OTCINSZDO - Success - Event: [{"symbol":"transfer"},{"address":"CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK"},{"address":"GCDH2VBS2YBXYD7MJFDCLGWWWYU4CU5KDCQBMQA6Y6LVQWU3TLSHLEI7"},{"string":"TUSD7:GBWXCPQXWUBWBK3VFJF6OCOQ7XDE766ZBP43JFAAAKE7S6K64P6RGRI4"}] = {"i128":"400000000"}
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Released (released), order: "9aa6851ab7cc8e443cc5a8a098e0cf50507ab2757014d3a7f86cf68a081192d5", amount: "400000000", version: 5
+null
+
+### B1 open with a contract address as payer
+❌ error: transaction simulation failed: HostError: Error(Contract, #14)
+
+### B5 merchant opens E1, pay window 20s
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 2a09d52e7a195141663a36c7fdd86e1a61c09c4e4f0808ff5c580488384c9f5e
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/2a09d52e7a195141663a36c7fdd86e1a61c09c4e4f0808ff5c580488384c9f5e
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Opened (opened), order: "17ce9fb760390e15d708670b2ce00c07e17bd668ef27aaea1d1e456d100fd404", payer: "GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA", price: "10000000", pay_until: 1798152139, dispute_until: 1798152719
+null
+
+### B5 anyone expires E1 after its pay window
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: e9d9fb48a64713adac19e41f87a8579c926116f5726c7ec0f6cdc955ed2c81f8
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/e9d9fb48a64713adac19e41f87a8579c926116f5726c7ec0f6cdc955ed2c81f8
+📅 CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK - Success - Event: Expired (expired), order: "17ce9fb760390e15d708670b2ce00c07e17bd668ef27aaea1d1e456d100fd404", version: 1
+null
+
+### B5 payer tries to pay E1
+❌ error: transaction simulation failed: HostError: Error(Contract, #3)
+
+### RR10 unallocated before
+ℹ️  Simulation identified as read-only. Send by rerunning with `--send=yes`.
+"0"
+
+### RR10 direct transfer
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 4f091b75956c4ed1956c661a89b8951ad156a23011bdb523a100881bd3b58f5a
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/4f091b75956c4ed1956c661a89b8951ad156a23011bdb523a100881bd3b58f5a
+📅 CA7MVFHFIOGYTMVVJCALDMMEEYWL6XXG53WMJCKUKFGXQT6OTCINSZDO - Success - Event: TransferWithAmountOnly (transfer), from: "GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA", to: "CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK", sep0011_asset: "TUSD7:GBWXCPQXWUBWBK3VFJF6OCOQ7XDE766ZBP43JFAAAKE7S6K64P6RGRI4", amount: "10000000"
+
+### RR10 unallocated after
+ℹ️  Simulation identified as read-only. Send by rerunning with `--send=yes`.
+"10000000"
+

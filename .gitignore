@@ -1,0 +1,10 @@
+target/
+node_modules/
+test_snapshots/
+.stellar/
+.dev.vars
+.wrangler/
+app/public/build/
+app/dist/
+app/public/_worker.js
+app/public/media/

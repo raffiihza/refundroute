@@ -1,0 +1,25 @@
+{
+  "name": "refundroute-app",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "wrangler": "^4.172.1"
+  },
+  "scripts": {
+    "build": "esbuild client/main.js --bundle --format=esm --minify --sourcemap --outfile=public/build/app.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js",
+    "build:pages": "npm run build && esbuild src/worker.js --bundle --format=esm --minify --outfile=public/_worker.js",
+    "deploy:pages": "npm run build:pages && wrangler pages deploy public --project-name refundroute --branch main --no-bundle",
+    "test:ui": "npm run build && node --test test/ui/*.test.js"
+  }
+}

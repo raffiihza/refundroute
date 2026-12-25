@@ -1,0 +1,27 @@
+# RefundRoute demo: UI (public/) + API (src/worker.js) in one Worker.
+#
+# Local:  scripts/setup-testnet.sh writes .dev.vars (overrides [vars] below), then `npm run dev`.
+# Deploy: npx wrangler secret put MERCHANT_SECRET
+#         npx wrangler secret put ISSUER_SECRET
+#         npm run deploy
+# Pages:  npm run deploy:pages (project "refundroute"; set the same names with
+#         `wrangler pages secret put NAME --project-name refundroute`)
+name = "refundroute"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[build]
+command = "npm run build"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# Public testnet deployment (scripts/setup-testnet.sh). Not secrets.
+[vars]
+CONTRACT_ID = "CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK"
+SAC_ID = "CA7MVFHFIOGYTMVVJCALDMMEEYWL6XXG53WMJCKUKFGXQT6OTCINSZDO"
+ASSET_CODE = "TUSD7"
+ASSET_ISSUER = "GBWXCPQXWUBWBK3VFJF6OCOQ7XDE766ZBP43JFAAAKE7S6K64P6RGRI4"

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RefundRoute · refunds that can only go back to the payer</title>
+<meta name="description" content="Soroban escrow for ticket sellers on Stellar: the refund address is fixed at checkout, refunds are capped by what is left, and the buyer can freeze payout during a dispute.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2301685C'/%3E%3Cpath d='M10 21V11h7a4 4 0 0 1 0 8h-3l5 4' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles.css">
+<script type="module" src="/build/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="/">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M10 21V11h7a4 4 0 0 1 0 8h-3l5 4" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      RefundRoute
+    </a>
+    <span class="net" id="network">Testnet</span>
+    <a class="contract-link" id="contract-link" target="_blank" rel="noopener" hidden>
+      <span>Escrow</span> <code id="contract-id"></code>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <div>
+      <h1>Refunds that can only go back to the payer.</h1>
+      <p class="lead">A Soroban escrow for ticket sellers. The buyer's account is fixed when the order opens, every refund is capped by what is left, and the buyer can freeze payout while a dispute is open. All on Stellar testnet.</p>
+    </div>
+    <div class="intro-actions">
+      <button class="btn primary" id="demo-start" type="button">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/></svg>
+        Run the 70 / 50 / 30 demo
+      </button>
+      <p class="fine">Pays 100, refunds 70, tries 50, refunds 30, then resends the last refund. Under a minute.</p>
+    </div>
+  </section>
+
+  <div class="demo-bar" id="demo-bar" role="status" hidden>
+    <div class="demo-progress"><i id="demo-progress"></i></div>
+    <span class="demo-step" id="demo-step"></span>
+    <span class="demo-text" id="demo-text"></span>
+    <button class="btn ghost small" id="demo-stop" type="button">Stop</button>
+  </div>
+
+  <div class="lanes">
+    <!-- BUYER -->
+    <section class="lane" aria-labelledby="buyer-h">
+      <header class="lane-head">
+        <h2 id="buyer-h">Buyer</h2>
+        <span class="lane-sub">signs in this browser</span>
+      </header>
+
+      <article class="card" id="wallet-card">
+        <div class="card-head"><h3>Test wallet</h3><span class="tag" id="wallet-tag"></span></div>
+        <div id="wallet-none">
+          <p class="body">A keypair is created in this browser and funded on testnet: XLM from Friendbot and 1,000 TUSD7 from the demo issuer. You sign payments and disputes with it. The secret never leaves this browser.</p>
+          <button class="btn primary" id="wallet-create" type="button">Create test wallet</button>
+        </div>
+        <div id="wallet-ready" hidden>
+          <div class="balance"><strong id="wallet-token">—</strong> <span>TUSD7</span><span class="xlm" id="wallet-xlm"></span></div>
+          <button class="address copyable" id="wallet-address" type="button" title="Copy address"></button>
+          <div class="row-actions">
+            <button class="btn ghost small" id="wallet-topup" type="button" hidden>Top up TUSD7</button>
+            <button class="btn ghost small" id="wallet-forget" type="button">Forget wallet</button>
+          </div>
+        </div>
+        <p class="status" id="wallet-status" role="status"></p>
+      </article>
+
+      <!-- checkout form -->
+      <article class="card" id="checkout-card">
+        <div class="card-head"><h3>Buy a ticket</h3><span class="tag">Orbit Fest 2027</span></div>
+        <form id="checkout-form" novalidate>
+          <label class="field">
+            <span>General admission · price</span>
+            <span class="money-input"><input id="checkout-price" inputmode="decimal" value="100" autocomplete="off" required><em>TUSD7</em></span>
+          </label>
+          <fieldset class="choice">
+            <legend>Pay from</legend>
+            <label class="option">
+              <input type="radio" name="source" value="wallet" checked>
+              <span><b>This wallet</b><small>You hold the key, so refunds can safely return to it.</small></span>
+            </label>
+            <label class="option">
+              <input type="radio" name="source" value="exchange">
+              <span><b>An exchange or custodial account</b><small>A shared deposit address. Who should get a refund can't be proven on-chain.</small></span>
+            </label>
+          </fieldset>
+          <details class="terms">
+            <summary>Merchant terms · pay within <b id="terms-pay">2</b> min, disputes open <b id="terms-dispute">3</b> min more</summary>
+            <div class="terms-grid">
+              <label class="field"><span>Pay window (min)</span><input id="checkout-pay" type="number" min="1" max="10080" value="2"></label>
+              <label class="field"><span>Dispute window after it (min)</span><input id="checkout-dispute" type="number" min="1" max="10080" value="3"></label>
+            </div>
+          </details>
+          <button class="btn primary block" id="checkout-submit" type="submit">Continue to checkout</button>
+        </form>
+        <p class="status" id="checkout-status" role="status"></p>
+      </article>
+
+      <!-- exchange source stop -->
+      <article class="card warn" id="held-card" hidden>
+        <div class="card-head"><h3>Checkout stopped</h3><span class="tag warn">Simulated case</span></div>
+        <p class="body">We can't confirm who owns the account at the originating service. <b>No funds were sent.</b> Staff need to check the provider's deposit instructions for this order before anything moves.</p>
+        <p class="body small">Case <code id="held-case"></code> is waiting in the merchant's review queue. Nothing in that queue can send money.</p>
+        <button class="btn ghost" data-action="new-order" type="button">Back to checkout</button>
+      </article>
+
+      <!-- order, buyer view -->
+      <article class="card" id="buyer-order-card" hidden>
+        <div class="card-head"><h3 id="buyer-order-title">Review and pay</h3><span class="pill" id="buyer-phase"></span></div>
+
+        <div id="buyer-foreign" class="notice" hidden>
+          This order is bound to <code id="buyer-foreign-payer"></code>. Only that account can pay it or open a dispute, and refunds can only go there.
+        </div>
+
+        <dl class="facts" id="buyer-terms"></dl>
+
+        <div id="buyer-pay" hidden>
+          <p class="fine" id="buyer-pay-note">Your wallet signs <code>pay</code> with exactly these terms. The browser decodes the transaction and refuses to sign if anything differs.</p>
+          <button class="btn primary block" id="pay-submit" type="button">Sign and pay</button>
+        </div>
+
+        <div id="buyer-hold" hidden>
+          <div class="hold-box" id="hold-box">
+            <div>
+              <b id="hold-title">Freeze payout</b>
+              <p class="fine" id="hold-help">Stops the merchant from releasing funds until you lift it. Refunds still reach you.</p>
+            </div>
+            <button class="btn" id="hold-submit" type="button">Freeze payout</button>
+          </div>
+        </div>
+
+        <p class="status" id="buyer-status" role="status"></p>
+        <button class="btn ghost small" data-action="new-order" type="button">Start a new order</button>
+      </article>
+    </section>
+
+    <!-- MERCHANT -->
+    <section class="lane" aria-labelledby="merchant-h">
+      <header class="lane-head">
+        <h2 id="merchant-h">Merchant console</h2>
+        <span class="lane-sub">signed by the demo merchant key on the server</span>
+      </header>
+
+      <article class="card" id="ledger-card">
+        <div class="card-head"><h3>Order</h3><span class="pill" id="merchant-phase"></span></div>
+        <form class="lookup" id="lookup-form">
+          <label class="sr" for="lookup-id">Order id</label>
+          <input id="lookup-id" placeholder="Paste a 64-character order id" autocomplete="off" spellcheck="false">
+          <button class="btn" type="submit">Load</button>
+        </form>
+        <p class="status" id="lookup-status" role="status"></p>
+        <div id="ledger-empty" class="empty">Open an order from the buyer side or load one by id.</div>
+        <div id="ledger" hidden>
+          <div class="meter" aria-hidden="true"><i class="m-refunded" id="m-refunded"></i><i class="m-released" id="m-released"></i></div>
+          <dl class="ledger">
+            <div><dt>Paid in</dt><dd id="l-paid"></dd></div>
+            <div><dt><i class="dot refunded"></i>Refunded</dt><dd id="l-refunded"></dd></div>
+            <div><dt><i class="dot released"></i>Released</dt><dd id="l-released"></dd></div>
+            <div class="total"><dt>Left in escrow</dt><dd id="l-remaining"></dd></div>
+          </dl>
+          <p class="meta"><span id="l-version"></span> · <button class="link copyable" id="l-id" type="button" title="Copy order id"></button></p>
+        </div>
+      </article>
+
+      <article class="card" id="refund-card">
+        <div class="card-head"><h3>Refund</h3></div>
+        <form id="refund-form" novalidate>
+          <div class="lockline">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <span>Goes to <code id="refund-to">—</code><small>fixed by the contract at checkout, not editable</small></span>
+          </div>
+          <label class="field">
+            <span>Amount</span>
+            <span class="money-input"><input id="refund-amount" inputmode="decimal" autocomplete="off" placeholder="0.00"><em>TUSD7</em></span>
+          </label>
+          <div class="chips" id="refund-chips">
+            <button type="button" class="chip" data-pct="70">70%</button>
+            <button type="button" class="chip" data-pct="50">50%</button>
+            <button type="button" class="chip" data-pct="30">30%</button>
+            <button type="button" class="chip" data-pct="rest">All that's left</button>
+          </div>
+          <p class="hint" id="refund-hint"></p>
+          <button class="btn primary block" id="refund-submit" type="submit" disabled>Approve refund</button>
+        </form>
+        <div class="replay" id="refund-last" hidden>
+          <span>Last request <code id="refund-last-id"></code> · <span id="refund-last-amount"></span></span>
+          <button class="btn ghost small" id="refund-replay" type="button">Send it again</button>
+        </div>
+        <p class="status" id="refund-status" role="status"></p>
+      </article>
+
+      <article class="card" id="payout-card">
+        <div class="card-head"><h3>Payout</h3></div>
+        <ul class="checks">
+          <li id="chk-window"><i></i><span>Dispute window closed</span><em id="chk-window-v">—</em></li>
+          <li id="chk-hold"><i></i><span>No freeze from the buyer</span><em id="chk-hold-v">—</em></li>
+        </ul>
+        <p class="hint" id="payout-hint"></p>
+        <button class="btn block" id="release-submit" type="button" disabled>Release to merchant</button>
+        <button class="btn ghost block" id="expire-submit" type="button" hidden>Close unpaid order</button>
+        <p class="status" id="payout-status" role="status"></p>
+      </article>
+
+      <article class="card" id="cases-card">
+        <div class="card-head"><h3>Review queue</h3><span class="tag warn">Simulated</span></div>
+        <p class="fine">Payments from shared sources wait here for a person to check the provider's instructions. This queue has no way to send money.</p>
+        <ul class="cases" id="cases"></ul>
+      </article>
+    </section>
+  </div>
+
+  <section class="card batch" id="batch-card" aria-labelledby="batch-h">
+    <div class="card-head">
+      <h3 id="batch-h">Event cancelled? Refund every buyer</h3>
+      <span class="tag">Merchant</span>
+    </div>
+    <p class="body">Orbit Fest 2027 orders opened in the last two days. One run refunds what is left on each paid order to the account bound at checkout. Every refund keeps its request id, so an interrupted run can be resumed without paying anyone twice.</p>
+    <dl class="impact" id="batch-impact"></dl>
+    <div class="table-wrap">
+      <table class="orders">
+        <thead><tr><th>Order</th><th class="hide-sm">Buyer</th><th class="num">Paid</th><th class="num hide-sm">Refunded</th><th class="num">Left</th><th>State</th></tr></thead>
+        <tbody id="batch-rows"></tbody>
+      </table>
+    </div>
+    <div class="notice batch-resume" id="batch-resume-box" hidden>
+      <span id="batch-resume-text"></span>
+      <span class="row-actions">
+        <button class="btn primary small" id="batch-resume" type="button">Resume run</button>
+        <button class="btn ghost small" id="batch-discard" type="button">Discard</button>
+      </span>
+    </div>
+    <div class="batch-actions">
+      <button class="btn primary" id="batch-run" type="button" disabled>Refund every buyer</button>
+      <button class="btn ghost" id="batch-refresh" type="button">Refresh list</button>
+    </div>
+    <p class="status" id="batch-status" role="status"></p>
+  </section>
+
+  <section class="card activity" aria-labelledby="activity-h">
+    <div class="card-head">
+      <h3 id="activity-h">Activity</h3>
+      <span class="lane-sub">on-chain events and every attempt the contract refused</span>
+    </div>
+    <ol class="timeline" id="timeline"><li class="empty">Nothing yet.</li></ol>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  Testnet demo. The merchant key and the token faucet run on the server; buyer keys stay in your browser.
+  <a href="https://github.com/raffiihza/refundroute" target="_blank" rel="noopener">Source and test evidence</a>
+</footer>
+<div class="sr" aria-live="polite" id="announce"></div>
+</body>
+</html>
