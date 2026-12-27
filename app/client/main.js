@@ -123,7 +123,7 @@ async function openOrder({ price, payMinutes, disputeMinutes }) {
   const r = await api("orders", { payer: me(), price: String(price), pay_minutes: payMinutes, dispute_minutes: disputeMinutes });
   state.order = { id: r.id, payer: me(), phase: "Opening" };
   state.events = [];
-  history.replaceState(null, "", `#order=${r.id}`);
+  if (!$("app").hidden) history.replaceState(null, "", `#order=${r.id}`);
   await track(r.hash, `Order opened for ${amount(price)}`, `Bound to ${short(me())} before any money moved`);
   setStatus($("checkout-status"), "");
 }
@@ -208,7 +208,7 @@ async function expire() {
 async function loadOrder(id) {
   try {
     const o = await api(`orders/${id}`);
-    if (id !== (state.order?.id ?? id)) return;
+    if (id !== state.order?.id) return;
     state.order = o;
     store.set("order", id);
     api(`orders/${id}/events`).then((ev) => {
@@ -218,7 +218,7 @@ async function loadOrder(id) {
       preparePay().then(renderBuyer, (e) => setStatus($("buyer-status"), e.message, "bad"));
     }
   } catch (e) {
-    if (e.code === "NotFound" && state.order?.phase !== "Opening") {
+    if (e.code === "NotFound" && state.order?.id === id && state.order.phase !== "Opening") {
       state.order = null;
       setStatus($("lookup-status"), "No order with that id on this escrow.", "bad");
     }
@@ -241,11 +241,45 @@ function newOrder() {
   state.events = [];
   state.held = null;
   store.set("order", null);
-  history.replaceState(null, "", location.pathname);
+  history.replaceState(null, "", "#app");
   render();
 }
 
 /* ---------- guided demo ---------- */
+
+function scheduleNextStep(demo) {
+  clearTimeout(demo.timer);
+  if (!demo.advance) return;
+  const countdown = $("demo-countdown");
+  if (demo.paused) {
+    countdown.textContent = "Paused";
+    return;
+  }
+  const deadline = performance.now() + 6000;
+  const action = demo.step === demo.total ? "Auto finish" : "Auto next";
+  function tick() {
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) return demo.advance();
+    const seconds = Math.ceil(remaining / 1000);
+    countdown.textContent = `${action} in ${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+    demo.timer = setTimeout(tick, Math.ceil(remaining - (seconds - 1) * 1000));
+  }
+  tick();
+}
+
+function showDemoResult(demo, text) {
+  return new Promise((resolve) => {
+    demo.text = text;
+    demo.advance = () => {
+      clearTimeout(demo.timer);
+      $("demo-countdown").textContent = "";
+      demo.advance = null;
+      resolve();
+    };
+    scheduleNextStep(demo);
+    renderDemo();
+  });
+}
 
 async function runDemo() {
   const refundStep = (text) => async () => {
@@ -261,50 +295,49 @@ async function runDemo() {
     }
   };
   const steps = [
-    ["Create and fund a test wallet", "wallet-card", async () => {
+    ["Preparing your test wallet…", "Your wallet is ready. You’ll use test tokens to buy a ticket.", "wallet-card", async () => {
       if (!state.kp) state.kp = wallet.create();
       if (!state.balances?.token || BigInt(state.balances.token) < toUnits("100")) await fundWallet();
     }],
-    ["The merchant opens a 100.00 order bound to your wallet", "checkout-card", () => openOrder({ price: toUnits("100"), payMinutes: 2, disputeMinutes: 3 })],
-    ["You check the terms and sign the payment", "buyer-order-card", async () => { await sleep(1200); await pay(); }],
-    ["The merchant refunds 70.00. It can only go to your wallet", "refund-card", refundStep("70")],
-    ["The merchant tries 50.00 more, but only 30.00 is left", "refund-card", async () => {
+    ["Opening a 100 TUSD7 order…", "The order is tied to your wallet. Refunds can’t go anywhere else.", "checkout-card", () => openOrder({ price: toUnits("100"), payMinutes: 2, disputeMinutes: 3 })],
+    ["Checking the terms and signing your payment…", "You paid 100 TUSD7. Escrow holds it until a refund or payout.", "buyer-order-card", async () => { await sleep(1200); await pay(); }],
+    ["Returning 70 TUSD7 to your wallet…", "You got 70 TUSD7 back. That leaves 30 in escrow.", "refund-card", refundStep("70")],
+    ["Trying to refund another 50 TUSD7…", "Refund refused. Only 30 TUSD7 remained, so the contract rejected the request for 50. Nothing moved.", "refund-card", async () => {
       try { await refundStep("50")(); } catch (e) { if (e.code === "OverLimit") return; throw e; }
       throw new Error("Expected the contract to refuse the 50.00 refund");
     }],
-    ["The merchant refunds the remaining 30.00", "refund-card", refundStep("30")],
-    ["The merchant sends the 30.00 request again", "refund-card", async () => {
+    ["Returning the last 30 TUSD7…", "You got the last 30 TUSD7 back. Your full 100 has been refunded.", "refund-card", refundStep("30")],
+    ["Retrying the same 30 TUSD7 request…", "No double refund. The contract returned the original receipt instead of sending another 30 TUSD7.", "refund-card", async () => {
       await sleep(600);
       await refund(state.lastRefund.amount, state.lastRefund);
     }],
   ];
-  state.demo = { step: 0, total: steps.length, stopped: false };
+  const demo = { step: 0, total: steps.length, stopped: false, paused: false };
+  state.demo = demo;
   newOrder();
   $("demo-bar").hidden = false;
   try {
-    for (const [i, [text, card, fn]] of steps.entries()) {
-      if (state.demo.stopped) break;
-      Object.assign(state.demo, { step: i + 1, text });
+    for (const [index, [text, result, card, runStep]] of steps.entries()) {
+      if (demo.stopped) break;
+      Object.assign(demo, { step: index + 1, text });
       renderDemo();
       reveal(card);
       state.busy = "demo";
       render();
-      await fn();
-      await sleep(900);
+      await runStep();
+      if (!demo.stopped) await showDemoResult(demo, result);
     }
-    if (!state.demo.stopped) {
-      Object.assign(state.demo, { step: steps.length, text: "Done. Every transaction and the refusal are in the activity log." });
-      renderDemo();
-      reveal("timeline");
-    }
+    demo.text = demo.stopped ? "Demo stopped. No more steps will run."
+      : "You paid 100 TUSD7 and got 70 + 30 back. See the refused refund and safe retry in Activity.";
   } catch (e) {
-    Object.assign(state.demo, { text: `Stopped: ${e.message}` });
-    renderDemo();
+    demo.text = `Stopped: ${e.message}`;
+    demo.stopped = true;
   } finally {
     state.busy = null;
-    state.demo.done = true;
+    demo.done = true;
     renderDemo();
     render();
+    if (!demo.stopped) reveal("timeline");
   }
 }
 
@@ -312,9 +345,11 @@ async function runDemo() {
 
 /** Scrolls a card into view below the sticky bars, unless it already is. */
 function reveal(id) {
+  if ($("app").hidden) return;
   const r = $(id).getBoundingClientRect();
-  if (r.top >= 130 && r.bottom <= innerHeight) return;
-  scrollBy({ top: r.top - 130, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const offset = document.querySelector(".topbar").offsetHeight + $("demo-bar").offsetHeight + 24;
+  if (r.top >= offset && r.bottom <= innerHeight) return;
+  scrollBy({ top: r.top - offset, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 function announce(text) {
@@ -335,6 +370,7 @@ function render() {
   renderTimeline();
   batch.render();
   $("demo-start").disabled = Boolean(state.busy) || !state.config;
+  $("try-demo").disabled = Boolean(state.busy);
 }
 
 function renderDemo() {
@@ -342,6 +378,10 @@ function renderDemo() {
   $("demo-step").textContent = d.done ? "Demo" : `Step ${d.step} of ${d.total}`;
   $("demo-text").textContent = d.text;
   $("demo-progress").style.width = `${(d.step / d.total) * 100}%`;
+  $("demo-pause").hidden = $("demo-next").hidden = d.done || d.stopped;
+  $("demo-pause").textContent = d.paused ? "Resume" : "Pause";
+  $("demo-next").disabled = !d.advance;
+  $("demo-next").textContent = d.step === d.total ? "Finish" : "Next";
   $("demo-stop").textContent = d.done ? "Close" : "Stop";
 }
 
@@ -713,9 +753,32 @@ function bind() {
   $("expire-submit").onclick = () => run("expire", $("payout-status"), expire);
 
   $("demo-start").onclick = runDemo;
+  $("try-demo").onclick = () => {
+    startDemo = true;
+    location.hash = "app";
+  };
+  for (const button of document.querySelectorAll("[data-jump]")) {
+    button.onclick = () => {
+      const target = $(button.dataset.jump);
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+    };
+  }
+  $("demo-pause").onclick = () => {
+    const demo = state.demo;
+    demo.paused = !demo.paused;
+    scheduleNextStep(demo);
+    renderDemo();
+  };
+  $("demo-next").onclick = () => state.demo.advance?.();
   $("demo-stop").onclick = () => {
     if (state.demo?.done) { $("demo-bar").hidden = true; state.demo = null; return; }
-    if (state.demo) { state.demo.stopped = true; $("demo-text").textContent = "Stopping after this step…"; }
+    if (!state.demo) return;
+    state.demo.stopped = true;
+    state.demo.text = "Stopping after this step…";
+    state.demo.advance?.();
+    renderDemo();
   };
 
   window.addEventListener("hashchange", routeFromHash);
@@ -726,42 +789,73 @@ function bind() {
   }, 1000);
   setInterval(() => {
     const o = state.order;
-    if (o?.id && !state.busy && !["Refunded", "Released", "Expired"].includes(o.phase)) loadOrder(o.id);
+    if (!$("app").hidden && o?.id && !state.busy && !["Refunded", "Released", "Expired"].includes(o.phase)) loadOrder(o.id);
   }, 20_000);
 }
 
-function routeFromHash() {
-  const id = /order=([0-9a-f]{64})/.exec(location.hash)?.[1];
-  if (id) selectOrder(id);
+let startDemo = false;
+let loading;
+
+async function routeFromHash() {
+  const hash = location.hash;
+  const id = /^#order=([0-9a-f]{64})$/.exec(hash)?.[1];
+  const inApp = hash === "#app" || Boolean(id);
+  const entering = inApp && $("app").hidden;
+  $("home").hidden = $("home-nav").hidden = inApp;
+  $("app").hidden = $("network").hidden = !inApp;
+  $("contract-link").hidden = !inApp || !state.config;
+  if (!inApp) {
+    startDemo = false;
+    if (state.demo && !state.demo.done) $("demo-stop").click();
+    $(hash === "#how" || hash === "#faq" ? hash.slice(1) : "home").scrollIntoView();
+    return;
+  }
+  if (entering) {
+    window.scrollTo(0, 0);
+    $("playground-title").focus({ preventScroll: true });
+  }
+  loading ??= connect();
+  await loading;
+  if (location.hash !== hash) return;
+  const demo = startDemo;
+  startDemo = false;
+  if (!state.config) return;
+  $("contract-link").hidden = false;
+  if (demo && !state.busy) return runDemo();
+  if (id) return selectOrder(id);
+  const saved = store.get("order", null);
+  if (saved && !state.held) {
+    history.replaceState(null, "", `#order=${saved}`);
+    if (state.order?.id !== saved) selectOrder(saved);
+  }
 }
 
-async function init() {
-  batch.init({
-    busy: () => state.busy,
-    setBusy: (name) => { state.busy = name; render(); },
-    open: (id) => { location.hash = `order=${id}`; reveal("ledger-card"); },
-    log,
-    changed: () => state.order?.id && loadOrder(state.order.id),
-  });
-  bind();
-  render();
+async function connect() {
   try {
     state.config = await api("config");
   } catch (e) {
-    setStatus($("checkout-status"), `Server not ready: ${e.message}`, "bad");
+    $("config-error").textContent = `Server not ready: ${e.message}`;
+    $("config-error").hidden = false;
+    loading = null;
     return;
   }
+  $("config-error").hidden = true;
   const link = $("contract-link");
   link.href = `https://stellar.expert/explorer/${state.config.network}/contract/${state.config.contract}`;
   $("contract-id").textContent = short(state.config.contract);
   $("network").textContent = state.config.network === "mainnet" ? "Mainnet" : "Testnet";
-  link.hidden = false;
-  const saved = store.get("order", null);
-  if (!location.hash && saved) history.replaceState(null, "", `#order=${saved}`);
-  routeFromHash();
   batch.load();
   await refreshWallet();
   render();
 }
 
-init();
+batch.init({
+  busy: () => state.busy,
+  setBusy: (name) => { state.busy = name; render(); },
+  open: (id) => { location.hash = `order=${id}`; reveal("ledger-card"); },
+  log,
+  changed: () => state.order?.id && loadOrder(state.order.id),
+});
+bind();
+render();
+routeFromHash();

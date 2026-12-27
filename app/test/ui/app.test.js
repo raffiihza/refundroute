@@ -8,7 +8,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { chromium } from "playwright";
 
 const PUBLIC = new URL("../../public/", import.meta.url).pathname;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".map": "application/json" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".map": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const ORDER = "ab".repeat(32);
 const PAYER = "GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA";
 const config = {
@@ -45,7 +45,7 @@ after(async () => {
 });
 
 /** Routes /api/* to `handlers[METHOD path]`, recording every call. */
-async function open(handlers, hash = "") {
+async function open(handlers, hash = "#app") {
   requests = [];
   page = await browser.newPage();
   page.on("dialog", (d) => d.accept());
@@ -67,6 +67,62 @@ const orderApi = {
   [`GET orders/${ORDER}/events`]: () => [200, []],
   "GET orders": () => [200, { orders: [] }],
 };
+
+test("the landing page opens the app on mobile without losing the saved order", async () => {
+  await open(orderApi, "");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.ok(await page.isVisible("#home"));
+  assert.equal(requests.length, 0);
+  assert.equal(await page.getAttribute(".foot a", "href"), "https://github.com/raffiihza/refundroute");
+  await page.evaluate((id) => localStorage.setItem("rr.order", JSON.stringify(id)), ORDER);
+  await page.click(".actions a");
+  await page.waitForSelector("#ledger");
+  assert.ok(page.url().endsWith(`#order=${ORDER}`));
+  await page.click('[data-jump="merchant-h"]');
+  assert.equal(await page.evaluate(() => document.activeElement.id), "merchant-h");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.click(".brand");
+  await page.waitForSelector("#home");
+  assert.ok(await page.isHidden("#app"));
+});
+
+test("Run demo starts the guided flow, and shows funding errors in the app", async () => {
+  await open(orderApi, "");
+  await page.click("#try-demo");
+  await page.waitForSelector("#demo-text >> text=Stopped:");
+  assert.ok(requests.some(({ key }) => key.startsWith("POST wallets/") && key.endsWith("/fund")));
+  await page.click("#demo-stop");
+  assert.ok(await page.isHidden("#demo-bar"));
+});
+
+test("demo results stay readable, can pause, and advance only once", async () => {
+  await open(orderApi);
+  await page.clock.install();
+  await page.route("**/api/wallets/*/fund", (route) => route.fulfill({
+    json: { wallet: { token: "10000000000", xlm: "10000000" } },
+  }));
+  await page.click("#demo-start");
+  await page.waitForSelector("#demo-next:enabled");
+  const countdown = page.locator("#demo-countdown");
+  assert.equal(await countdown.textContent(), "Auto next in 6 seconds");
+  await page.clock.fastForward(5000);
+  assert.equal(await countdown.textContent(), "Auto next in 1 second");
+  assert.match(await page.textContent("#demo-text"), /wallet is ready/);
+  await page.click("#demo-pause");
+  await page.clock.fastForward(10000);
+  assert.equal(await countdown.textContent(), "Paused");
+  assert.equal(await page.textContent("#demo-step"), "Step 1 of 7");
+  assert.equal(await page.textContent("#demo-pause"), "Resume");
+  await page.click("#demo-pause");
+  assert.equal(await countdown.textContent(), "Auto next in 6 seconds");
+  await page.click("#demo-pause");
+  await page.click("#demo-next");
+  await page.waitForSelector("#demo-text >> text=Stopped:");
+  assert.equal(await countdown.textContent(), "");
+  await page.clock.fastForward(10000);
+  assert.equal(requests.filter(({ key }) => key === "POST orders").length, 1);
+});
 
 test("an over-limit refund is flagged, then shown as refused by the contract", async () => {
   await open({

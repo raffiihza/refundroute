@@ -4,11 +4,27 @@
 
 Stellar Hacks: Full Orbit submission · Stellar testnet · MIT licensed
 
-- **Live demo: https://refundroute.pages.dev** (Cloudflare Pages, testnet; press *Run the 70 / 50 / 30 demo*)
-- **Video (82 s):** [the guided demo, then an event cancellation that is interrupted and resumed](https://refundroute.pages.dev/media/refundroute-demo.mp4)
+- **Live demo: https://refundroute.pages.dev** (Cloudflare Pages, testnet; choose *Run demo* for the guided 70 / 50 / 30 flow or *Open app* to try it yourself)
+- **[Watch the animated demo on YouTube](https://youtu.be/ZIz0qwyECIU)** (82 seconds, English narration and subtitles). Follow one cancelled Orbit Fest ticket from checkout to a full refund.
 - Escrow contract: [`CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK`](https://stellar.expert/explorer/testnet/contract/CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK)
 - Token: `TUSD7` (7 decimals) issued by `GBWXCPQXWUBWBK3VFJF6OCOQ7XDE766ZBP43JFAAAKE7S6K64P6RGRI4`, Stellar Asset Contract `CA7MVFHFIOGYTMVVJCALDMMEEYWL6XXG53WMJCKUKFGXQT6OTCINSZDO`
 - Latest testnet run, with every transaction hash: [`evidence/testnet/e2e-20261224T223839Z.md`](evidence/testnet/e2e-20261224T223839Z.md)
+
+<details>
+<summary>Video chapters and testnet evidence</summary>
+
+| Time | What to watch for |
+|---|---|
+| 0:00 | Someone asks support to send a refund to a different wallet. |
+| 0:16 | The buyer pays 100 TUSD7. The order already fixes the refund destination. |
+| 0:31 | The seller refunds 70, tries 50 with only 30 left, then refunds the remaining 30. |
+| 0:51 | Retrying the same request returns the stored receipt without a second transfer. |
+| 1:01 | Compare the 70 TUSD7 refund with its replay in the [testnet evidence](#testnet-evidence). |
+| 1:09 | A buyer freezes the seller’s payout while refunds remain open. |
+
+The animation uses the app UI with test data. The transaction comparison comes from the [December 24, 2026 testnet run](evidence/testnet/e2e-20261224T223839Z.md), which retried the first refund rather than the last.
+
+</details>
 
 ## The problem
 
@@ -129,6 +145,8 @@ Deploy the web app from `app/`, either way:
 
 - **Cloudflare Workers:** set `[vars]` in [`app/wrangler.toml`](app/wrangler.toml), then run `npx wrangler secret put MERCHANT_SECRET`, `npx wrangler secret put ISSUER_SECRET` and `npm run deploy`.
 - **Cloudflare Pages** (an existing `refundroute` project): run `npm run deploy:pages`. It bundles the worker into `public/_worker.js` (Pages advanced mode). Set the variables from the configuration table with `npx wrangler pages secret put <NAME> --project-name refundroute`.
+
+To serve the video on Pages as well, copy the original MP4 to `app/public/media/refundroute-demo.mp4` before deploying. The media directory is ignored by Git, so include the file on each deployment. Verify that `/media/refundroute-demo.mp4` returns `Content-Type: video/mp4`; a missing asset can return the homepage instead.
 
 ## Testnet evidence
 

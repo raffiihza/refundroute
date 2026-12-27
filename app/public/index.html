@@ -5,18 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RefundRoute · refunds that can only go back to the payer</title>
 <meta name="description" content="Soroban escrow for ticket sellers on Stellar: the refund address is fixed at checkout, refunds are capped by what is left, and the buyer can freeze payout during a dispute.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2301685C'/%3E%3Cpath d='M10 21V11h7a4 4 0 0 1 0 8h-3l5 4' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="/art/mark.svg">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/landing.css">
 <script type="module" src="/build/app.js"></script>
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topbar-in">
-    <a class="brand" href="/">
-      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M10 21V11h7a4 4 0 0 1 0 8h-3l5 4" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      RefundRoute
-    </a>
-    <span class="net" id="network">Testnet</span>
+    <a class="brand" href="#home"><img width="44" height="42" src="/art/mark.svg" alt="">RefundRoute</a>
+    <nav id="home-nav" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/raffiihza/refundroute" target="_blank" rel="noopener">Source ↗</a>
+      <a class="btn primary" href="#app">Open app <span aria-hidden="true">→</span></a>
+    </nav>
+    <span class="net" id="network" hidden>Testnet</span>
     <a class="contract-link" id="contract-link" target="_blank" rel="noopener" hidden>
       <span>Escrow</span> <code id="contract-id"></code>
       <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
@@ -24,26 +28,72 @@
   </div>
 </header>
 
-<main class="wrap">
-  <section class="intro">
+<main id="home">
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="pitch">
+        <span class="stellar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13a9 9 0 0 1 15-8M6 19a9 9 0 0 0 15-8M1 14 23 3M1 21 23 10"/></svg>Built on Stellar Testnet</span>
+        <h1>Refunds that<br>fly <em>back home.</em></h1>
+        <p>Ticket refunds go only to the wallet that paid. Stellar escrow holds the funds, caps each refund, and lets buyers pause payouts.</p>
+        <div class="actions">
+          <a class="btn primary" href="#app">Open app <span aria-hidden="true">→</span></a>
+          <button class="btn" id="try-demo" type="button"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L16 10L5 17Z" fill="currentColor"/></svg>Run demo</button>
+        </div>
+      </div>
+      <div class="sky"><img class="courier" src="/art/courier.svg" alt="A goose carrying a refund home to the buyer"></div>
+    </div>
+  </section>
+  <section class="wrap steps" id="how">
+    <h2>How it works</h2>
+    <ol>
+      <li><img src="/art/ticket.svg" alt=""><h3>Buy a ticket</h3><p>The seller locks in your wallet address before you pay. No one can swap it for another later.</p></li>
+      <li><img src="/art/lock.svg" alt=""><h3>Keep funds in escrow</h3><p>The contract holds your payment. If something goes wrong, freeze the seller’s payout during the dispute window.</p></li>
+      <li><img src="/art/wallet.svg" alt=""><h3>Get your refund</h3><p>The seller can return some or all of the balance to you. The same request can’t pay out twice.</p></li>
+    </ol>
+  </section>
+  <section id="faq" class="wrap faq">
+    <h2>Questions?</h2>
     <div>
-      <h1>Refunds that can only go back to the payer.</h1>
-      <p class="lead">A Soroban escrow for ticket sellers. The buyer's account is fixed when the order opens, every refund is capped by what is left, and the buyer can freeze payout while a dispute is open. All on Stellar testnet.</p>
+      <details><summary>Do I need a wallet or real money?</summary><p>No. The demo creates a Stellar test wallet in your browser and funds it with test XLM and TUSD7. The private key stays in this browser.</p></details>
+      <details><summary>What happens in the demo?</summary><p>Pay 100 test tokens and watch 70 come back. The contract refuses a refund of 50 because only 30 remain. The seller refunds the last 30 and retries that request to show why you won’t be paid twice.</p></details>
+      <details><summary>Can I pay from an exchange?</summary><p>Shared addresses may serve many customers. Choosing an exchange stops checkout before any funds move and opens a simulated case for review.</p></details>
+      <details><summary>What if the whole event is cancelled?</summary><p>In the merchant console, refund the remaining balance of every paid order in one run. If the run stops, resume it with the same request IDs.</p></details>
+    </div>
+  </section>
+</main>
+
+<main class="wrap" id="app" hidden>
+  <section class="intro">
+    <img class="courier" src="/art/courier.svg" alt="">
+    <div>
+      <h1 id="playground-title" tabindex="-1">Refund playground</h1>
+      <p class="lead">Try both sides of a ticket refund with test tokens, or run the guided demo.</p>
     </div>
     <div class="intro-actions">
       <button class="btn primary" id="demo-start" type="button">
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/></svg>
         Run the 70 / 50 / 30 demo
       </button>
-      <p class="fine">Pays 100, refunds 70, tries 50, refunds 30, then resends the last refund. Under a minute.</p>
+      <p class="fine">Pay 100, refund 70, try 50, then refund 30. Retry the last request to see it pay only once.</p>
     </div>
   </section>
+  <div class="notice" id="config-error" role="alert" hidden></div>
+  <nav class="shortcuts" aria-label="Jump to workspace section">
+    <button data-jump="buyer-h">Buyer</button><button data-jump="merchant-h">Merchant</button><button data-jump="batch-card">Bulk refunds</button><button data-jump="activity-h">Activity</button>
+  </nav>
 
-  <div class="demo-bar" id="demo-bar" role="status" hidden>
-    <div class="demo-progress"><i id="demo-progress"></i></div>
+  <div class="demo-bar" id="demo-bar" hidden>
+    <div class="demo-progress"><i id="demo-progress"></i><img src="/art/mark.svg" width="34" height="32" alt=""></div>
     <span class="demo-step" id="demo-step"></span>
-    <span class="demo-text" id="demo-text"></span>
-    <button class="btn ghost small" id="demo-stop" type="button">Stop</button>
+    <div class="demo-text">
+      <span id="demo-text" role="status"></span>
+      <span id="demo-countdown" role="timer"></span>
+    </div>
+    <div class="demo-controls">
+      <button class="btn small" id="demo-pause" type="button">Pause</button>
+      <button class="btn small" id="demo-next" type="button" disabled>Next</button>
+      <button class="btn ghost small" id="demo-stop" type="button">Stop</button>
+    </div>
   </div>
 
   <div class="lanes">
@@ -51,13 +101,13 @@
     <section class="lane" aria-labelledby="buyer-h">
       <header class="lane-head">
         <h2 id="buyer-h">Buyer</h2>
-        <span class="lane-sub">signs in this browser</span>
+        <span class="lane-sub">Signed in this browser</span>
       </header>
 
       <article class="card" id="wallet-card">
         <div class="card-head"><h3>Test wallet</h3><span class="tag" id="wallet-tag"></span></div>
         <div id="wallet-none">
-          <p class="body">A keypair is created in this browser and funded on testnet: XLM from Friendbot and 1,000 TUSD7 from the demo issuer. You sign payments and disputes with it. The secret never leaves this browser.</p>
+          <p class="body">Get test XLM and 1,000 TUSD7 to pay and open disputes. Your private key stays in this browser.</p>
           <button class="btn primary" id="wallet-create" type="button">Create test wallet</button>
         </div>
         <div id="wallet-ready" hidden>
@@ -143,8 +193,8 @@
     <!-- MERCHANT -->
     <section class="lane" aria-labelledby="merchant-h">
       <header class="lane-head">
-        <h2 id="merchant-h">Merchant console</h2>
-        <span class="lane-sub">signed by the demo merchant key on the server</span>
+        <h2 id="merchant-h">Merchant</h2>
+        <span class="lane-sub">Signed by the demo server</span>
       </header>
 
       <article class="card" id="ledger-card">

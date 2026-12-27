@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 300" preserveAspectRatio="none" fill="#98bfa1" stroke="#2e5043" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="tree">
+      <path fill="#448665" d="M-2 0C-39 4 -17 -114 0 -112S33 1 -2 0Z"/>
+      <path d="M0 13V-76M0 -39L-10 -50M0 -21L9 -35"/>
+    </g>
+    <g id="bush">
+      <path fill="#487c52" d="M0 28Q-14 -9 26 4C23 -30 75 -37 80 -7Q115 -23 116 17Q142 4 153 37L154 60H0Z"/>
+      <path d="M34 16l2 6m9 -13l2 7m43 -11l-1 5m-7 1l-2 6" fill="none"/>
+    </g>
+    <path id="grass" fill="none" d="M0 0l-5 -7M6 -3l2 -10M11 0l7 -5"/>
+    <g id="daisy" stroke-width="1.6">
+      <path d="M0 31V0M0 28Q-16 26 -14 16Q-5 16 0 28M0 21Q2 9 14 10Q13 19 0 21" fill="#4a8059"/>
+      <path fill="#fffdf2" d="M0 -6C-14 -19 -16 -1 -7 0C-20 7 -8 16 0 7C4 19 19 10 8 1C21 -4 9 -17 4 -6Q4 -18 -4 -13Z"/>
+      <circle r="5" fill="#ffc13e"/>
+    </g>
+    <g id="house">
+      <path fill="#b45b36" d="M66 -52V-110H83V-47"/><path fill="#ffe0a7" d="M63 -112H86V-103H63Z"/>
+      <path fill="#ffe2a2" d="M6 0V-54L104 -59V0Z"/><path fill="#ffefc2" d="M52 0V-50L80 -84L108 -47V0Z"/>
+      <path fill="#de5936" d="M-5 -49L20 -90H84L52 -49Z"/>
+      <path fill="#f47946" d="M80 -91L116 -48L109 -45L81 -81L53 -46L43 -48Z"/>
+      <path fill="#49735c" d="M71 0V-20A10 10 0 0 1 91 -20V0M18 -33H36V-14H18Z"/>
+      <circle cx="81" cy="-50" r="7" fill="#9ecdc6"/>
+      <path d="M27 -33V-14M18 -23H36M74 -50H87M22 -80h8m-3 16h10m6 -10h6"/>
+    </g>
+  </defs>
+  <path fill="#dae4bd" stroke="#789675" d="M-10 151Q44 139 136 184T481 242Q664 226 819 170T1105 172Q1268 192 1424 120Q1522 71 1610 87V310H-10Z"/>
+  <path fill="#94bb88" d="M-10 197Q86 173 235 214T540 235C811 164 896 189 1101 209C1320 196 1431 139 1610 140V312H-10Z"/>
+  <use xlink:href="#tree" transform="translate(749 206) scale(.52)"/><use xlink:href="#tree" transform="translate(778 200) scale(.87)"/>
+  <use xlink:href="#house" transform="translate(836 196) scale(.55)"/>
+  <use xlink:href="#tree" transform="translate(925 195) scale(.52)"/>
+  <use xlink:href="#bush" transform="translate(691 202) scale(.74)"/>
+  <use xlink:href="#tree" transform="translate(1244 154) scale(.85)"/>
+  <use xlink:href="#tree" transform="translate(1279 158) scale(1.2)"/>
+  <use xlink:href="#bush" transform="translate(1169 159) scale(.76)"/>
+  <use xlink:href="#house" transform="translate(1305 155) scale(1.1)"/>
+  <use xlink:href="#tree" transform="translate(1472 162) scale(.97)"/>
+  <use xlink:href="#bush" transform="translate(1430 159) scale(.74)"/>
+  <path fill="#c3d978" d="M-10 270C318 204 624 292 908 214S1401 119 1610 207V312H-10Z"/>
+  <path fill="#ffedbc" stroke-width="2" d="M1391 145C1123 172 1483 201 1218 233Q1088 244 1021 310H853Q943 242 1173 217C1439 190 1102 174 1391 145Z"/>
+  <path fill="#9fbe60" d="M-20 177Q104 168 293 237T693 258Q840 220 967 310H-20ZM1610 152Q1476 139 1404 214T1079 310H1610Z"/>
+  <use xlink:href="#bush" transform="translate(-46 208) scale(1.5)"/>
+  <use xlink:href="#bush" transform="translate(104 270) scale(1.1)"/>
+  <use xlink:href="#bush" transform="translate(1434 232) scale(1.7)"/>
+  <use xlink:href="#bush" transform="translate(1325 271) scale(1.2)"/>
+  <g stroke="#587b48" stroke-width="2.4">
+    <use xlink:href="#grass" x="213" y="240"/><use xlink:href="#grass" x="324" y="279"/><use xlink:href="#grass" x="639" y="280"/><use xlink:href="#grass" x="785" y="262"/>
+    <use xlink:href="#grass" x="872" y="246"/><use xlink:href="#grass" x="1032" y="206"/><use xlink:href="#grass" x="1175" y="185"/><use xlink:href="#grass" x="1381" y="204"/><use xlink:href="#grass" x="1499" y="175"/>
+  </g>
+  <use xlink:href="#daisy" transform="translate(48 261) rotate(-12) scale(1.4)"/><use xlink:href="#daisy" transform="translate(94 250) rotate(11) scale(1.7)"/><use xlink:href="#daisy" x="134" y="277"/>
+  <use xlink:href="#daisy" x="285" y="270"/><use xlink:href="#daisy" x="720" y="277"/><use xlink:href="#daisy" x="751" y="286"/>
+  <use xlink:href="#daisy" transform="translate(1448 264) rotate(-14) scale(1.4)"/><use xlink:href="#daisy" transform="translate(1513 245) rotate(6) scale(1.8)"/><use xlink:href="#daisy" x="1554" y="272"/>
+</svg>

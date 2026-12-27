@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 395" fill="#fffdf2" stroke="#243a32" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #wing { transform-origin: 183px 200px; animation: flap 1.65s ease-in-out infinite alternate }
+      #eye { transform-origin: 378px 135px; animation: blink 5.6s infinite }
+      #letter { transform-origin: 422px 162px; animation: sway 2.3s ease-in-out infinite alternate }
+      #scarf { transform-origin: 302px 184px; animation: wave 1.8s ease-in-out infinite alternate }
+    }
+    @keyframes flap { from {transform: rotate(-6deg)} to {transform: rotate(10deg)} }
+    @keyframes blink { 0%,45%,49%,100% {transform:scaleY(1)} 47% {transform:scaleY(.05)} }
+    @keyframes sway { to {transform:rotate(-8deg)} }
+    @keyframes wave { to {transform:rotate(8deg)} }
+  </style>
+  <path fill="#eee9d7" d="M217 180Q192 107 236 38C246 22 257 35 258 53C266 39 277 48 276 68C286 59 292 73 287 92Q283 130 305 170Z"/>
+  <g fill="#ffad37">
+    <path d="M144 259L76 280Q58 275 48 300Q47 305 59 303Q61 315 72 306Q75 316 86 304L154 272Z"/>
+    <path d="M162 273L105 318Q85 313 73 336Q69 343 85 342Q85 354 99 346Q105 358 118 334L178 291Z"/>
+  </g>
+  <path d="M290 155C300 98 329 75 366 83C416 94 430 160 386 182C369 191 351 185 346 206C320 318 199 342 117 285C92 268 78 242 53 227Q39 215 64 212C39 190 57 185 77 192C61 165 94 179 125 194C194 178 230 208 290 155Z"/>
+  <path stroke="none" fill="#eee9d7" d="M102 259Q237 336 323 218C315 298 192 355 102 259Z"/>
+  <ellipse cx="355" cy="158" rx="15" ry="9" fill="#ffa48b" stroke="none"/>
+  <g id="eye" stroke="none"><ellipse cx="378" cy="135" rx="7.6" ry="10.8" fill="#24332e"/><circle cx="380" cy="131" r="2.7"/></g>
+  <path d="M365 112q7 -5 13 0" fill="none" stroke-width="3.5"/>
+  <g fill="#22604d">
+    <path d="M302 108Q273 108 285 77Q309 37 358 56Q370 61 378 83Q342 81 302 108Z"/>
+    <path d="M314 102C344 69 383 69 397 77Q417 92 364 94Q338 94 314 102Z"/>
+    <path d="M308 57Q297 43 319 45Q329 48 325 54Z"/>
+    <path d="M316 61Q299 75 302 93" stroke-width="3" fill="none"/>
+  </g>
+  <circle cx="344" cy="70" r="8" fill="#ffce54" stroke-width="3"/>
+  <path d="M405 136Q413 139 435 139Q459 142 443 159Q428 172 394 158Q406 148 405 136Z" fill="#ffab28"/>
+  <path d="M401 151q21 6 42 0" fill="none" stroke-width="3"/>
+  <g id="letter">
+    <g transform="translate(431 149) rotate(-20) scale(.9)">
+      <path d="M-106 12Q-106 4 -98 4H-1V74Q-1 81 -9 81H-99Q-106 81 -106 75Z" fill="#ffda85"/>
+      <path d="M-103 78L-55 30L-4 78" stroke-width="3" fill="none"/>
+      <path d="M-104 8L-60 46Q-54 51 -48 46L-1 5Z" fill="#ffe7ab" stroke-width="3.5"/>
+      <circle cx="-54" cy="46" r="15" fill="#ea5738" stroke-width="3"/>
+      <path d="M-54 54C-72 42 -59 35 -54 43C-49 35 -36 42 -54 54" stroke="none"/>
+    </g>
+  </g>
+  <g fill="#ed5433">
+    <path id="scarf" d="M300 174C251 159 209 112 161 145L181 153L166 170Q198 151 251 185Q185 191 151 172L157 191L139 198Q207 225 300 199Z"/>
+    <path d="M289 147Q305 188 351 193Q362 199 343 220Q310 224 274 171Q268 158 289 147Z"/>
+    <path d="M263 175Q272 156 287 172Q305 194 283 205Q263 211 263 175Z"/>
+    <path d="M302 193q12 11 25 14" stroke="#b13721" stroke-width="3"/>
+  </g>
+  <g id="wing">
+    <path d="M225 218C207 153 129 61 78 51C50 45 63 79 95 107C40 77 39 112 87 144C38 129 49 166 96 183C60 182 80 218 122 231C159 244 181 240 196 232"/>
+    <path d="M104 111l13 8M91 146l17 8M101 184l13 4M160 153q5 16 16 16m-44 6q7 13 15 12m14 7q6 10 14 10" fill="none" stroke-width="3.2"/>
+  </g>
+  <path d="M225 256q7 5 13 -2m-26 17q8 5 13 -2" stroke-width="3" fill="none"/>
+</svg>
