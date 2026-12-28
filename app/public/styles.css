@@ -351,3 +351,12 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+.event-strip, #event-form { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.event-strip { justify-content:space-between; padding:6px 0 14px; font-size:14px; font-weight:650; }
+#event-id { width: min(235px, 50vw); flex:1; }
+#event-form { max-width:100%; }
+#event-name, #checkout-event { overflow-wrap:anywhere; }
+#wallet-connect { margin-top:8px; }
+#asset-choice { font:inherit; color:var(--ink); padding:9px; background:var(--card); border:1px solid var(--line-2); border-radius:9px; }
+#checkout-form { margin-top:12px; }
+@media(max-width:550px){ #event-form {width:100%} #event-id {width:100%;flex-basis:130px} }

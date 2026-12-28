@@ -1,0 +1,69 @@
+.proof { max-width: 1040px; padding-bottom: 52px; }
+.journeys,.tour-scene,.tour-track { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.journeys { flex-wrap:wrap; }
+.proof:has(#tour:not([hidden])) .proof-title { display:none; }
+.tour { padding:clamp(16px,3vw,36px); margin:24px 0; }
+.tour-track { gap:6px; margin:17px 0 8px; }
+.tour-track span { height:5px; flex:1; background:var(--line); border-radius:6px; }
+.tour-track .seen { background:var(--brand); }
+.tour .tour-scene { min-height:190px; padding:16px 0; }
+.tour .tour-scene h2 { font-size:clamp(28px,3.5vw,44px); letter-spacing:-.04em; margin-bottom:10px; }
+.tour-scene p { max-width:610px; margin:0 0 12px; font-size:18px; }
+.tour-scene img { object-fit:contain; }
+.tour .summary { margin:12px 0 20px; }
+.tour a { font-size:14px; font-weight:650; }
+.proof-title, .proof-tabs, .links, .receipts, #steps button, .summary { display:flex; align-items:center; gap:16px; }
+.proof-title, .links, #steps button, .summary, .topbar-in { justify-content:space-between; }
+.proof-title { margin:28px 0 18px; }
+.proof-title img { width:170px; }
+.proof h1 { font: 720 clamp(36px,5vw,62px)/1.1 var(--display); letter-spacing:-.05em; margin:12px 0; }
+.proof h2 { font: 680 25px/1.2 var(--display); margin:0 0 16px; }
+.proof-title p, #explanation { color:var(--ink-2); max-width:730px; line-height:1.55; }
+.proof-tabs { gap:4px; background:var(--brand-soft); width:fit-content; border-radius:30px; padding:4px; }
+.proof-tabs .btn { border:0; background:none; font-size:15px; }
+.proof-tabs [aria-pressed=true] { color:var(--card); background:var(--brand); }
+.receipts { display:grid; grid-template-columns: 4fr 5fr; align-items:stretch; margin:20px 0; }
+.receipts .card { margin:0; min-width:0; padding:24px; }
+#steps button { width:100%; padding:12px; border:1px solid transparent; border-radius:10px; background:none; font:inherit; color:inherit; cursor:pointer; }
+#steps button:hover, .proof-tabs [aria-pressed=false]:hover { background:#f4f1df; }
+#steps [aria-pressed=true] { background:var(--brand-soft); border-color:var(--brand); font-weight:700; }
+#steps button:focus-visible { outline:3px solid var(--info); }
+#steps strong { font-variant-numeric:tabular-nums; }
+.detail h2 { margin-top:12px; }
+.summary { padding:16px; background:#ffebbb; border-radius:12px; font-size:14px; }
+.summary strong { display:block; font-size:21px; }
+#facts { display:grid; grid-template-columns:106px 1fr; gap:12px; font-size:14px; margin:18px 0; }
+#facts dt { color:var(--ink-3); }
+#facts dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+.links { flex-wrap:wrap; font-size:14px; font-weight:650; }
+#result { font-size:14px; margin:12px 0 0; }
+.proof details { border-block:1px solid var(--line); padding:18px 0; margin-bottom:14px; overflow-wrap:anywhere; }
+.proof summary { cursor:pointer; font-weight:700; }
+.benchmark { margin-bottom:20px; }
+.benchmark h2 { margin:12px 0; }
+.benchmark p { max-width:780px; }
+.buyer-receipt { grid-template-columns: 5fr 4fr; }
+#state time { white-space:nowrap; }
+#verify-record { margin-top:16px; }
+.buyer-receipt strong { overflow-wrap:anywhere; }
+.buyer-receipt .summary > div { min-width:0; }
+#history a { display:block; padding:12px 0; font-weight:650; border-bottom:1px solid var(--line); text-transform:capitalize; }
+.scan { display:flex; align-items:center; flex-wrap:wrap; gap:14px; margin-top:20px; }
+.scan div { flex:1; min-width:128px; }
+.scan canvas { max-width:100%; height:auto; }
+@media(max-width:760px){
+  .tour-scene img { display:none; }
+  .tour-scene p { font-size:16px; }
+  .tour .tour-scene { min-height:230px; }
+  .tour .btn { padding:10px 14px; }
+  .tour .links { gap:6px; }
+  .receipts { grid-template-columns:1fr; gap:12px; }
+  .receipts .card { padding:16px; }
+  .proof-title img { display:none; }
+  .proof-tabs .btn { font-size:13px; padding:10px; white-space:normal; }
+  .proof-title p, #explanation { font-size:15px; }
+  #steps button { padding:8px; }
+  .links { gap:10px; }
+  .summary { gap:6px; }
+  .summary strong { font-size:18px; }
+}

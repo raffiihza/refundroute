@@ -8,7 +8,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { chromium } from "playwright";
 
 const PUBLIC = new URL("../../public/", import.meta.url).pathname;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".map": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".map": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const ORDER = "ab".repeat(32);
 const PAYER = "GCHKRR55IR2Y3UJOHYOPIJZ6RUTQN6QHP47Z6TRWVPEYMXLQCINNTXKA";
 const config = {
@@ -53,7 +53,8 @@ async function open(handlers, hash = "#app") {
     const req = route.request();
     const key = `${req.method()} ${new URL(req.url()).pathname.slice(5)}`;
     requests.push({ key, body: req.postDataJSON?.() ?? null });
-    const handler = handlers[key] ?? (key === "GET config" ? () => [200, config] : null);
+    const defaults = { "GET config": () => [200, config], "GET readiness": () => [200, { ready: true, contract: config.contract }] };
+    const handler = handlers[key] ?? defaults[key];
     const [status, json] = handler ? handler(req) : [404, { error: { code: "NoRoute", message: key } }];
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(json) });
   });
@@ -61,6 +62,29 @@ async function open(handlers, hash = "#app") {
 }
 
 beforeEach(async () => page?.close());
+
+test("tour and recorded receipts survive a different live deployment without querying it", async () => {
+  await open({}, "");
+  await page.click('.judge-links a[href$="#tour"]');
+  await page.click("#pause");
+  assert.equal(await page.textContent("#tour-left"), "60 TUSD7");
+  for (let step = 1; step < 6; step++) await page.click("#next");
+  assert.equal(await page.textContent("#tour-left"), "0 TUSD7");
+  await page.click("#inspect");
+  assert.equal(await page.getAttribute("#retry", "aria-pressed"), "true");
+  assert.ok(await page.isHidden("#tour"));
+  await page.click("#receipt");
+  await page.waitForSelector("#receipt");
+  assert.match(await page.textContent("#state"), /not a live balance/);
+  assert.equal(new URL(page.url()).searchParams.get("source"), "recorded");
+  assert.ok(await page.isVisible("#qr"));
+  const receipt = await page.locator("#download").evaluate(async link => (await fetch(link.href)).json());
+  assert.equal(receipt.source, "recorded");
+  assert.equal(receipt.order.paid, "1000000000");
+  assert.equal(receipt.order.refunded, receipt.order.paid);
+  assert.equal(receipt.events.length, 5);
+  assert.deepEqual(requests, []);
+});
 
 const orderApi = {
   [`GET orders/${ORDER}`]: () => [200, partial],
@@ -152,18 +176,24 @@ test("paying from an exchange stops checkout and opens a held case, with no orde
 });
 
 test("event cancellation refunds every live order and reports replays", async () => {
+  let settled = false;
   const second = order("cd".repeat(32), "Paid", "250000000", "0");
   await open({
-    "GET orders": () => [200, { orders: [partial, second, order("ef".repeat(32), "Refunded", "100", "100")] }],
+    "GET orders": request => {
+      const event = new URL(request.url()).searchParams.get("event");
+      const orders = [partial, second, order("ef".repeat(32), "Refunded", "100", "100")].map(ticket => ({ ...ticket, event }));
+      if (settled) for (const order of orders) Object.assign(order, { phase: "Refunded", remaining: "0", refunded: order.paid });
+      return [200, { event, count: orders.length, cancelled: true, orders }];
+    },
     [`POST orders/${ORDER}/refunds`]: () => [200, { replayed: true, request: "11".repeat(32), receipt: {} }],
     [`POST orders/${second.id}/refunds`]: () => [202, { request: "22".repeat(32), hash: "33".repeat(32) }],
-    [`GET transactions/${"33".repeat(32)}`]: () => [200, { status: "SUCCESS" }],
+    [`GET transactions/${"33".repeat(32)}`]: () => { settled = true; return [200, { status: "SUCCESS" }]; },
   });
-  await page.waitForFunction(() => document.querySelector("#batch-run").textContent.includes("2 buyers"));
-  assert.equal(await page.textContent("#batch-run"), "Refund 55.00 TUSD7 to 2 buyers");
+  await page.waitForFunction(() => document.querySelector("#batch-run").textContent.includes("2 orders"));
+  assert.equal(await page.textContent("#batch-run"), "Refund 55.00 TUSD7 · 2 orders");
   await page.click("#batch-run");
   await page.waitForFunction(() => /Last run/.test(document.querySelector("#batch-status").textContent), null, { timeout: 15000 });
-  assert.equal(await page.textContent("#batch-status"), "Last run: 1 refunded, 1 already refunded, 0 skipped, 0 failed.");
+  assert.equal(await page.textContent("#batch-status"), "Last run: 1 refunded, 1 already refunded. No balance outstanding.");
   const sent = requests.filter((r) => r.key.endsWith("/refunds")).map((r) => [r.key, r.body.amount, r.body.expected_version]);
   assert.deepEqual(sent, [[`POST orders/${ORDER}/refunds`, "300000000", 2], [`POST orders/${second.id}/refunds`, "250000000", 1]]);
 });
@@ -173,4 +203,103 @@ test("a buyer viewing someone else's order sees who it is bound to", async () =>
   await page.waitForSelector("#buyer-foreign:not([hidden])");
   assert.match(await page.textContent("#buyer-foreign"), new RegExp(PAYER));
   assert.ok(await page.isHidden("#buyer-hold"));
+});
+
+test("a late payment requires new approval and failed or stale refunds can resume", async () => {
+  let locked = false;
+  const second = "ef".repeat(32);
+  const hash = "01".repeat(32);
+  let attempts = 0;
+  await open({
+    "GET orders": request => {
+      const event = new URL(request.url()).searchParams.get("event");
+      const paid = locked ? "250000000" : "0";
+      const tickets = attempts < 2 ? [partial, order(second, locked ? "Paid" : "Open", paid, "0")]
+        : [{ ...partial, refunded: "800000000", version: 3, remaining: "200000000" }, order(second, "Paid", paid, "0")];
+      const orders = tickets.map(ticket => ({ ...ticket, event }));
+      if (attempts >= 4) for (const ticket of orders) Object.assign(ticket, { phase: "Refunded", refunded: ticket.paid, remaining: "0" });
+      return [200, { event, count: 2, cancelled: locked, orders }];
+    },
+    "POST events/race/cancel": () => [202, { hash }],
+    [`GET transactions/${hash}`]: () => { locked = true; return [200, { status: "SUCCESS" }]; },
+    [`POST orders/${ORDER}/refunds`]: () => ++attempts === 1 ? [409, { error: { code: "WrongVersion" } }] : [200, { replayed: true }],
+    [`POST orders/${second}/refunds`]: () => ++attempts === 2 ? [502, { error: { code: "Upstream" } }] : [200, { replayed: true }],
+  });
+  await page.fill("#event-id", "race");
+  await page.click("#event-switch");
+  page.removeAllListeners("dialog");
+  const prompts = [];
+  page.on("dialog", dialog => {
+    prompts.push(dialog.message());
+    return prompts.length === 2 ? dialog.dismiss() : dialog.accept();
+  });
+  await page.click("#batch-run");
+  await page.waitForSelector("#batch-status >> text=Review the updated balances");
+  assert.equal(attempts, 0);
+  assert.match(prompts[1], /55.00/);
+  await page.click("#batch-resume");
+  await page.waitForSelector("#batch-status >> text=45.00 TUSD7 still outstanding");
+  await page.click("#batch-resume");
+  await page.waitForSelector("#batch-status >> text=Last run");
+  assert.match(prompts.at(-1), /45.00/);
+  const posted = requests.filter(row => row.key.endsWith("/refunds")).map(row => row.body);
+  assert.deepEqual(posted[1], posted[3]);
+  assert.equal(posted[2].expected_version, 3);
+  assert.equal(posted[2].amount, "200000000");
+});
+
+test("an interrupted submission is polled before resuming, never resent on success", async () => {
+  let settled = false;
+  await open({
+    "GET orders": request => {
+      const event = new URL(request.url()).searchParams.get("event");
+      return [200, { event, count: 1, cancelled: true, orders: [{ ...partial, event, ...(settled && { phase: "Refunded", remaining: "0", refunded: partial.paid }) }] }];
+    },
+    "GET transactions/pending": () => { settled = true; return [200, { status: "SUCCESS" }]; },
+  });
+  await page.waitForFunction(() => document.querySelector("#batch-run").textContent.includes("30.00"));
+  await page.evaluate(({ contract, order }) => {
+    const event = document.querySelector("#event-id").value;
+    localStorage.setItem(`rr.batch.${contract}.${event}`, JSON.stringify({ locked: true, count: 1, items: [{ order, hash: "pending", status: "running" }] }));
+  }, { contract: config.contract, order: ORDER });
+  await page.reload();
+  await page.click("#batch-resume");
+  await page.waitForSelector("#batch-status >> text=1 refunded");
+  assert.ok(!requests.some(row => row.key.endsWith("/refunds")));
+});
+
+test("the guided demo leaves a previously cancelled event", async () => {
+  await open({ "GET orders": request => [200, { event: new URL(request.url()).searchParams.get("event"), count: 0, cancelled: true, orders: [] }] });
+  await page.waitForSelector("#event-state >> text=Cancelled");
+  const previous = await page.inputValue("#event-id");
+  await page.click("#demo-start");
+  const fresh = await page.inputValue("#event-id");
+  assert.notEqual(previous, fresh);
+  assert.match(fresh, /^demo_/);
+});
+
+test("deployment mismatch blocks demos and checkout, leaving recorded proof available", async () => {
+  await open({ "GET readiness": () => [503, { error: { message: "Escrow lacks event_page" } }] });
+  await page.waitForSelector("#config-message >> text=event_page");
+  assert.ok(await page.isDisabled("#demo-start"));
+  assert.ok(await page.locator("#workspace").evaluate(node => node.inert));
+  assert.ok(await page.isVisible("#config-error a"));
+});
+
+test("buyer links show live balances and a QR without signing or trusting other deployments", async () => {
+  await open(orderApi, `#order=${ORDER}`);
+  await page.click("#ledger .receipt-link");
+  await page.waitForSelector("#receipt:not([hidden])");
+  assert.equal(await page.textContent("#remaining"), "30.00");
+  assert.match(await page.textContent("#facts"), new RegExp(PAYER));
+  assert.ok(await page.isVisible("#qr"));
+  const download = page.waitForEvent("download");
+  await page.click("#download");
+  const data = JSON.parse(await readFile(await (await download).path()));
+  assert.equal(data.order.id, ORDER);
+  assert.equal(data.contract, config.contract);
+  assert.ok(requests.every(request => request.key.startsWith("GET")));
+  await page.goto(page.url().replace(config.contract, "other"));
+  await page.waitForSelector("#state >> text=Not verified");
+  assert.ok(await page.isHidden("#receipt"));
 });

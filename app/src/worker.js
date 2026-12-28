@@ -4,11 +4,13 @@
 // and relayed through POST /api/transactions.
 //
 //   GET  /api/config                         network, contract, token, merchant
+//   GET  /api/readiness                      check deployed ABI, merchant and asset
 //   GET  /api/wallets/:address               XLM and token balance
 //   POST /api/wallets/:address/fund          testnet faucet {signed?} -> {sign} | {wallet}
-//   POST /api/orders                         merchant opens {payer, price, pay_minutes, dispute_minutes}
+//   POST /api/orders                         merchant opens {event,payer,price,pay_minutes,dispute_minutes}
 //                                            (amounts are base-unit strings, 7 decimals)
-//   GET  /api/orders                         orders opened in about the last two days, newest first
+//   GET  /api/orders?event=...&offset=...    page of 20 tickets for one event
+//   POST /api/events/:event/cancel           stop checkout and merchant payouts {count}
 //   GET  /api/orders/:id                     contract state
 //   GET  /api/orders/:id/events              on-chain history
 //   POST /api/orders/:id/pay                 buyer tx to sign {payer}
@@ -30,15 +32,18 @@ const ACCOUNT = "(G[A-Z2-7]{55})";
 
 const routes = [
   ["GET", "config", (e) => e.config()],
+  ["GET", "readiness", service => service.readiness()],
   ["GET", `wallets/${ACCOUNT}`, (e, [a]) => e.wallet(a)],
   ["POST", `wallets/${ACCOUNT}/fund`, (e, [a], b) => e.fund(a, b.signed)],
   ["POST", "orders", (e, _, b) => accepted(e.open({
+    event: eventName(b.event),
     payer: account(b.payer),
     price: units(b.price),
     payMinutes: minutes(b.pay_minutes),
     disputeMinutes: minutes(b.dispute_minutes),
   }))],
-  ["GET", "orders", async (e) => ({ orders: await e.recentOrders() })],
+  ["GET", "orders", (escrow, _, query) => escrow.eventPage(eventName(query.event), version(query.offset ?? 0))],
+  ["POST", "events/([A-Za-z0-9_]{1,32})/cancel", (escrow, [event], body) => accepted(escrow.cancel(event, version(body.count)))],
   ["GET", `orders/${ORDER}`, (e, [id]) => e.order(id)],
   ["GET", `orders/${ORDER}/events`, async (e, [id]) => e.events(id, (await e.order(id)).opened_ledger)],
   ["POST", `orders/${ORDER}/pay`, (e, [id], b) => e.preparePay(id, account(b.payer))],
@@ -59,14 +64,23 @@ const routes = [
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       const route = routes.find(([m, re]) => m === request.method && re.test(pathname));
       if (!route) throw new HttpError(404, "NoRoute", `No route for ${request.method} ${pathname}`);
       const [, re, handler] = route;
-      const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
-      const result = await handler(escrow(env), re.exec(pathname).slice(1), body);
+      if (request.method === "POST" && env.STAFF_KEYS) authorize(request, pathname, env.STAFF_KEYS);
+      const body = request.method === "POST" ? await request.json().catch(() => ({})) : Object.fromEntries(searchParams);
+      const deployments = JSON.parse(env.ASSET_ROUTES || "[]");
+      const code = request.headers.get("X-RefundRoute-Asset") || env.ASSET_CODE;
+      const selected = deployments.find(route => route.code === code);
+      if (code !== env.ASSET_CODE && !selected) throw new RangeError("Unknown asset");
+      const deployment = code === env.ASSET_CODE ? env : {
+        ...env, ASSET_CODE: code, CONTRACT_ID: selected.contract, SAC_ID: selected.sac,
+      };
+      const result = await handler(escrow(deployment), re.exec(pathname).slice(1), body);
+      if (pathname === "/api/config") result.assets = [env.ASSET_CODE, ...deployments.map(route => route.code)];
       return result instanceof Accepted ? json(await result.value, 202) : json(result);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: { code: e.code, message: e.message, ...e.extra } }, e.status);
@@ -76,6 +90,21 @@ export default {
     }
   },
 };
+
+function eventName(value = "orbit_fest") {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_]{1,32}$/.test(value)) throw new RangeError("Use 1–32 letters, digits or underscores for the event ID.");
+  return value;
+}
+
+function authorize(request, path, settings) {
+  const permission = path === "/api/orders" ? "sales" : path.endsWith("/refunds") ? "refunds"
+    : /\/(release|cancel|expire)$/.test(path) ? "manager" : null;
+  if (!permission) return;
+  const header = request.headers.get("Authorization");
+  const allowed = JSON.parse(settings).some(({ token, role }) =>
+    typeof token === "string" && token.length >= 32 && header === `Bearer ${token}` && (role === "manager" || role === permission));
+  if (!allowed) throw new HttpError(403, "StaffRequired", `A ${permission} staff key is required.`);
+}
 
 class Accepted {
   constructor(value) { this.value = value; }
@@ -108,7 +137,7 @@ function minutes(v) {
 
 function version(v) {
   const n = Number(v);
-  if (!Number.isInteger(n) || n < 0) throw new RangeError("expected_version must be the order version you reviewed");
+  if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) throw new RangeError("Expected an unsigned 32-bit integer");
   return n;
 }
 

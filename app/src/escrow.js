@@ -1,8 +1,11 @@
 // Escrow adapter for the worker: reads contract state, prepares calls for the
 // buyer's wallet to sign, signs merchant calls with the demo merchant key,
-// and submits/tracks transactions over Stellar RPC.
+// and submits/tracks transactions over Stellar RPC. eventPage reads a stable
+// index. readiness checks the deployment. withSigner queues each shared signer
+// within a Worker isolate; separate isolates still contend on Stellar sequences.
 
 import { Api, Server, assembleTransaction } from "@stellar/stellar-sdk/rpc";
+import { Spec } from "@stellar/stellar-sdk/contract";
 import {
   Account, Address, Asset, BASE_FEE, Contract, Keypair, Networks, Operation, StrKey,
   TransactionBuilder, nativeToScVal, scValToNative, xdr,
@@ -21,11 +24,40 @@ const BUYER_METHODS = new Set(["pay", "flag", "clear_hold"]);
 const TX_TIMEOUT = 300; // seconds the buyer has to review and sign
 const FAUCET_AMOUNT = "1000";
 const FAUCET_BELOW = toUnits("100");
-const RECENT_LEDGERS = 2 * 17_280; // about two days at 5 s per ledger
-const RECENT_LIMIT = 100;
 const MERCHANT_RETRY = new Set(["TryAgainLater", "txBadSeq"]);
 const MERCHANT_ATTEMPTS = 5;
 const LEDGER_MS = 3000;
+const queues = new Map();
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export async function withSigner(address, action) {
+  const queue = queues.get(address) ?? [];
+  const ticket = { expires: Date.now() + 45000 };
+  if (queue.length >= 8) throw new HttpError(503, "QueueFull", "Signer busy. Retry in a moment.");
+  queues.set(address, queue);
+  queue.push(ticket);
+  try {
+    while (queue[0] !== ticket) {
+      if (Date.now() >= ticket.expires) throw new HttpError(503, "QueueTimeout", "Signer busy. Retry in a moment.");
+      if (queue[0]?.expires < Date.now()) queue.shift();
+      else await delay(150);
+    }
+    if (Date.now() >= ticket.expires) throw new HttpError(503, "QueueTimeout", "Signer busy. Retry in a moment.");
+    for (let attempt = 1; ; attempt++) {
+      ticket.expires = Date.now() + 60000;
+      try {
+        return await action();
+      } catch (error) {
+        if (!MERCHANT_RETRY.has(error.code) || attempt === MERCHANT_ATTEMPTS) throw error;
+        await delay(LEDGER_MS + Math.random() * 1000);
+      }
+    }
+  } finally {
+    const index = queue.indexOf(ticket);
+    if (index >= 0) queue.splice(index, 1);
+    if (!queue.length) queues.delete(address);
+  }
+}
 
 const hexBytes = (hex) => Uint8Array.from(hex.match(/../g), (b) => parseInt(b, 16));
 const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -46,13 +78,23 @@ const arg = {
   i128: (n) => nativeToScVal(BigInt(n), { type: "i128" }),
   u64: (n) => nativeToScVal(BigInt(n), { type: "u64" }),
   u32: (n) => nativeToScVal(Number(n), { type: "u32" }),
+  symbol: (name) => xdr.ScVal.scvSymbol(name),
 };
+
+export function validateDeployment(methods, config, merchant, sac) {
+  const missing = ["get_config", "open_ticket", "event_page", "cancel", "refund"].filter(name => !methods.includes(name));
+  if (missing.length) throw new HttpError(503, "OldContract", `Escrow lacks ${missing.join(", ")}. Run scripts/setup-testnet.sh --redeploy and update the deployment settings.`);
+  if (config?.merchant !== merchant || config?.sac !== sac) {
+    throw new HttpError(503, "Mismatch", "The contract merchant or token does not match this deployment. Check the merchant key, SAC and issuer.");
+  }
+}
 
 export function escrow(env) {
   for (const k of ["CONTRACT_ID", "SAC_ID", "ASSET_CODE", "ASSET_ISSUER", "MERCHANT_SECRET"]) {
     if (!env[k]) throw new HttpError(503, "NotConfigured", `Server is missing ${k}. Run scripts/setup-testnet.sh.`);
   }
   const passphrase = env.NETWORK_PASSPHRASE || Networks.TESTNET;
+  if (passphrase !== Networks.TESTNET) throw new HttpError(503, "TestnetOnly", "This app only supports testnet.");
   const rpc = new Server(env.RPC_URL || "https://soroban-testnet.stellar.org");
   const contract = new Contract(env.CONTRACT_ID);
   const asset = new Asset(env.ASSET_CODE, env.ASSET_ISSUER);
@@ -103,18 +145,19 @@ export function escrow(env) {
    *  and tries again. `settled()` runs before every attempt; when it returns
    *  a value the call already took effect and nothing is sent. */
   async function asMerchant(method, args, settled = async () => null) {
-    for (let attempt = 1; ; attempt++) {
+    return withSigner(merchant.publicKey(), async () => {
       const done = await settled();
       if (done) return done;
       const { tx, result } = await prepare(merchant.publicKey(), method, args);
       tx.sign(merchant);
-      try {
-        return { hash: await send(tx), result: result && plain(scValToNative(result)) };
-      } catch (e) {
-        if (!MERCHANT_RETRY.has(e.code) || attempt === MERCHANT_ATTEMPTS) throw e;
-        await new Promise((r) => setTimeout(r, LEDGER_MS));
+      const hash = await send(tx);
+      for (let poll = 0; poll < 6; poll++) {
+        await delay(1500);
+        const observed = await rpc.getTransaction(hash).catch(() => null);
+        if (observed && observed.status !== "NOT_FOUND") break;
       }
-    }
+      return { hash, result: result && plain(scValToNative(result)) };
+    });
   }
 
   const withRemaining = (id, o) => ({ id, ...o, remaining: String(BigInt(o.paid) - BigInt(o.refunded) - BigInt(o.released)) });
@@ -123,32 +166,10 @@ export function escrow(env) {
     return withRemaining(id, plain(await read("get_order", [arg.bytes(id)])));
   }
 
-  /** Orders opened in about the last two days, newest first: ids from
-   *  `opened` events, state for all of them from one getLedgerEntries call. */
-  async function recentOrders() {
-    const opened = xdr.ScVal.scvSymbol("opened").toXDR("base64");
-    const filters = [{ type: "contract", contractIds: [env.CONTRACT_ID], topics: [[opened, "*"]] }];
-    const [{ oldestLedger }, { sequence }] = await Promise.all([rpc.getHealth(), rpc.getLatestLedger()]);
-    const ledgerOf = (cursor) => Number(BigInt(cursor.split("-")[0]) >> 32n);
-    let page = await rpc.getEvents({ startLedger: Math.max(oldestLedger, sequence - RECENT_LEDGERS), filters, limit: 200 });
-    const ids = page.events.map((e) => toHex(scValToNative(e.topic[1])));
-    for (let calls = 1; ledgerOf(page.cursor) < page.latestLedger && calls < 12; calls++) {
-      page = await rpc.getEvents({ cursor: page.cursor, filters, limit: 200 });
-      ids.push(...page.events.map((e) => toHex(scValToNative(e.topic[1]))));
-    }
-    const recent = [...new Set(ids.reverse())].slice(0, RECENT_LIMIT);
-    if (!recent.length) return [];
-    const keys = recent.map((id) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
-      contract: contract.address().toScAddress(),
-      key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Order"), arg.bytes(id)]),
-      durability: xdr.ContractDataDurability.persistent,
-    })));
-    const { entries } = await rpc.getLedgerEntries(...keys);
-    const byId = new Map(entries.map((e) => {
-      const data = e.val.contractData;
-      return [toHex(scValToNative(data.key)[1]), plain(scValToNative(data.val))];
-    }));
-    return recent.filter((id) => byId.has(id)).map((id) => withRemaining(id, byId.get(id)));
+  async function eventPage(event, offset) {
+    const page = plain(await read("event_page", [arg.symbol(event), arg.u32(offset)]));
+    const orders = page.tickets.map(([id, ticket]) => withRemaining(id, ticket));
+    return { event, orders, count: page.count, cancelled: page.cancelled };
   }
 
   async function assertPayer(id, payer) {
@@ -169,8 +190,21 @@ export function escrow(env) {
   }
 
   return {
+    async readiness() {
+      const sac = asset.contractId(passphrase);
+      if (env.SAC_ID !== sac || (env.ISSUER_SECRET && Keypair.fromSecret(env.ISSUER_SECRET).publicKey() !== asset.issuer)) {
+        throw new HttpError(503, "Mismatch", "Check the asset code, SAC and issuer configuration.");
+      }
+      const wasm = await rpc.getContractWasmByContractId(env.CONTRACT_ID);
+      const methods = Spec.fromWasm(wasm).funcs().map(fn => String(fn.name));
+      const config = methods.includes("get_config") && await read("get_config", []);
+      validateDeployment(methods, config, merchant.publicKey(), sac);
+      return { ready: true, contract: env.CONTRACT_ID };
+    },
     config: () => ({
-      network: passphrase === Networks.PUBLIC ? "mainnet" : "testnet",
+      network: "testnet",
+      faucetConfigured: Boolean(env.ISSUER_SECRET),
+      staffRequired: Boolean(env.STAFF_KEYS),
       passphrase,
       contract: env.CONTRACT_ID,
       sac: env.SAC_ID,
@@ -179,7 +213,8 @@ export function escrow(env) {
     }),
 
     order,
-    recentOrders,
+    eventPage,
+    cancel: (event, count) => asMerchant("cancel", [arg.symbol(event), arg.u32(count)]),
     wallet,
 
     /** On-chain history of one order, oldest first, from its `opened_ledger`. */
@@ -202,11 +237,11 @@ export function escrow(env) {
       }));
     },
 
-    async open({ payer, price, payMinutes, disputeMinutes }) {
+    async open({ event, payer, price, payMinutes, disputeMinutes }) {
       const id = toHex(crypto.getRandomValues(new Uint8Array(32)));
       const payUntil = Math.floor(Date.now() / 1000) + payMinutes * 60;
       const disputeUntil = payUntil + disputeMinutes * 60;
-      const { hash } = await asMerchant("open", [
+      const { hash } = await asMerchant("open_ticket", [arg.symbol(event),
         arg.bytes(id), arg.address(payer), arg.i128(price), arg.u64(payUntil), arg.u64(disputeUntil),
       ]);
       return { id, hash };
@@ -300,13 +335,18 @@ export function escrow(env) {
       if (BigInt(w.token ?? 0) < FAUCET_BELOW) {
         if (!env.ISSUER_SECRET) throw new HttpError(503, "NotConfigured", "Server is missing ISSUER_SECRET.");
         const issuer = Keypair.fromSecret(env.ISSUER_SECRET);
-        const tx = new TransactionBuilder(await rpc.getAccount(issuer.publicKey()), { fee: BASE_FEE, networkPassphrase: passphrase })
-          .addOperation(Operation.payment({ destination: address, asset, amount: FAUCET_AMOUNT }))
-          .setTimeout(60)
-          .build();
-        tx.sign(issuer);
-        await sendAndWait(tx);
-        w = await wallet(address);
+        w = await withSigner(issuer.publicKey(), async () => {
+          const current = await wallet(address);
+          if (current.token === null) throw new HttpError(503, "NotReady", "Trustline is not visible yet. Retry funding.");
+          if (BigInt(current.token) >= FAUCET_BELOW) return current;
+          const tx = new TransactionBuilder(await rpc.getAccount(issuer.publicKey()), { fee: BASE_FEE, networkPassphrase: passphrase })
+            .addOperation(Operation.payment({ destination: address, asset, amount: FAUCET_AMOUNT }))
+            .setTimeout(60)
+            .build();
+          tx.sign(issuer);
+          await sendAndWait(tx);
+          return wallet(address);
+        });
       }
       return { wallet: w };
     },

@@ -18,6 +18,64 @@ const PRICE: i128 = 100;
 const PAY_UNTIL: u64 = 1_000;
 const DISPUTE_UNTIL: u64 = 2_000;
 
+#[test]
+fn cancellation_locks_only_reviewed_event_and_preserves_refunds() {
+    let fixture = T::new();
+    let client = fixture.c();
+    let event = soroban_sdk::symbol_short!("festival");
+    let other = soroban_sdk::symbol_short!("concert");
+    for (index, name) in [(1, &event), (2, &event), (3, &other)] {
+        client.open_ticket(
+            name,
+            &fixture.id(index),
+            &fixture.payer,
+            &PRICE,
+            &PAY_UNTIL,
+            &DISPUTE_UNTIL,
+        );
+    }
+    let pay = |index| {
+        client.try_pay(
+            &fixture.id(index),
+            &PRICE,
+            &fixture.sac.address(),
+            &DISPUTE_UNTIL,
+        )
+    };
+    assert!(pay(1).is_ok());
+    assert_eq!(client.try_cancel(&event, &1), Err(Ok(Error::WrongVersion)));
+    client.cancel(&event, &2);
+    assert_eq!(pay(2), Err(Ok(Error::Cancelled)));
+    assert!(pay(3).is_ok());
+    fixture.at(DISPUTE_UNTIL + 1);
+    assert_eq!(
+        client.try_release(&fixture.id(1), &1),
+        Err(Ok(Error::Cancelled))
+    );
+    client.release(&fixture.id(3), &1);
+    client.refund(&fixture.id(1), &fixture.id(4), &PRICE, &1);
+    let page = client.event_page(&event, &1);
+    assert!(page.cancelled);
+    assert_eq!(page.count, 2);
+    assert_eq!(page.tickets.len(), 1);
+    assert_eq!(page.tickets.first().unwrap().0, fixture.id(2));
+}
+
+#[test]
+fn frozen_payout_has_a_finite_grace_period() {
+    let fixture = T::new();
+    let order = fixture.paid_order(1);
+    fixture.c().flag(&order, &1);
+    fixture.at(DISPUTE_UNTIL + super::GRACE);
+    assert_eq!(
+        fixture.c().try_release(&order, &2),
+        Err(Ok(Error::HoldActive))
+    );
+    fixture.at(DISPUTE_UNTIL + super::GRACE + 1);
+    fixture.c().release(&order, &2);
+    assert!(!fixture.c().get_order(&order).hold);
+}
+
 struct T {
     env: Env,
     sac: StellarAssetContract,

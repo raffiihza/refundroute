@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RefundRoute · Testnet proof</title>
+  <link rel="icon" href="/art/mark.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/proof.css">
+  <script type="module" src="/build/proof.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="wrap topbar-in">
+    <a class="brand" href="/"><img width="44" height="42" src="/art/mark.svg" alt="">RefundRoute</a>
+    <a class="btn primary small" href="/#app">Open app →</a>
+  </div></header>
+  <main class="wrap proof">
+    <section class="proof-title">
+      <div><span class="tag">Stellar testnet · 28 Dec 2026</span>
+        <h1>Follow the refund.</h1>
+        <p>Inspect each transfer and check it against Stellar’s public ledger. No wallet required.</p>
+      </div>
+      <img src="/art/courier.svg" alt="">
+    </section>
+    <section class="card tour" id="tour" hidden aria-label="Recorded testnet walkthrough">
+      <div class="links"><span class="tag ok" id="position"></span><button class="link" id="exit-tour">End tour</button></div>
+      <div class="tour-track" aria-hidden="true"></div>
+      <div class="tour-scene">
+        <div><h2 id="headline"></h2><p id="story"></p><a id="inspect">Inspect this ledger entry ↓</a></div>
+        <img id="illustration" alt="" width="148" height="126">
+      </div>
+      <div class="summary"><div>Paid in<strong id="tour-paid"></strong></div><div>Returned<strong id="tour-returned"></strong></div><div>In escrow<strong id="tour-left"></strong></div></div>
+      <div class="links"><button class="btn" id="back">Back</button><button class="btn" id="pause">Pause</button><button class="btn primary" id="next">Next →</button></div>
+    </section>
+    <div class="journeys">
+    <div class="proof-tabs">
+      <button class="btn" id="cancel" aria-pressed="true">Event cancellation</button>
+      <button class="btn" id="retry" aria-pressed="false">Partial refund & retry</button>
+    </div>
+    <button class="btn" id="start-tour">Play 30-second tour →</button>
+    </div>
+    <p id="explanation"></p>
+    <div class="receipts">
+      <section class="card"><h2>Ledger history</h2><div id="steps"></div></section>
+      <section class="card detail">
+        <span class="tag" id="ledger"></span>
+        <h2 id="title"></h2>
+        <div class="summary"><div>Paid<strong id="paid"></strong></div><div>Returned<strong id="returned"></strong></div><div>In escrow<strong id="balance"></strong></div></div>
+        <dl id="facts"></dl>
+        <div class="links"><button class="btn primary" id="check">Verify with Horizon</button><a id="tx" target="_blank" rel="noopener">View transaction ↗</a><a id="receipt">Buyer receipt →</a></div>
+        <p role="status" id="result"></p>
+      </section>
+    </div>
+    <section class="card benchmark" id="benchmark" hidden>
+      <span class="tag">Recorded benchmark · 10 testnet wallets</span>
+      <h2>What happened after a retry?</h2>
+      <p id="measured"></p>
+      <div class="links"><a href="/benchmark.json">Inspect all 32 transactions ↗</a><button class="btn small" id="check-run">Verify benchmark</button></div>
+      <p id="run-status" class="status" role="status"></p>
+    </section>
+    <details><summary>Reproduce this testnet build</summary>
+      <p>Run <code>scripts/verify.sh</code> in the source checkout. It compares the published WASM byte for byte and checks 12 walkthrough transactions plus 32 benchmark transactions. These snapshots are separate from any local deployment.</p>
+      <p>WASM SHA-256: <code id="wasm"></code></p><a id="contract">Explore contract ↗</a> · <a href="/proof.json">Receipt data</a>
+    </details>
+    <p class="fine">Times are ledger closes, not client latency. Fees include storage and vary by run. The snapshot stays readable if testnet history expires.</p>
+  </main>
+</body>
+</html>

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Keypair } from "@stellar/stellar-sdk/base";
 import worker from "../src/worker.js";
+import { validateDeployment, withSigner } from "../src/escrow.js";
 
 const env = {
   CONTRACT_ID: "CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK",
@@ -13,6 +14,53 @@ const env = {
   ASSETS: { fetch: () => new Response("asset") },
 };
 const ORDER = "ab".repeat(32);
+
+test("shared signer runs in order, releases on failure and never blocks another account", async () => {
+  const gate = Promise.withResolvers();
+  const calls = [];
+  const first = withSigner("merchant", () => gate.promise);
+  const second = withSigner("merchant", () => calls.push("second"));
+  const third = withSigner("merchant", () => calls.push("third"));
+  await withSigner("issuer", () => calls.push("issuer"));
+  assert.deepEqual(calls, ["issuer"]);
+  gate.reject(new Error("cancelled"));
+  await assert.rejects(first, /cancelled/);
+  await Promise.all([second, third]);
+  assert.deepEqual(calls, ["issuer", "second", "third"]);
+});
+
+test("readiness rejects pre-event contracts, wrong merchant and token before checkout", async () => {
+  const methods = ["open_ticket", "event_page", "cancel", "get_config", "refund"];
+  const config = { merchant: "merchant", sac: "token" };
+  validateDeployment(methods, config, "merchant", "token");
+  assert.throws(() => validateDeployment(methods.slice(1), config, "merchant", "token"), /redeploy/);
+  assert.throws(() => validateDeployment(methods, config, "other", "token"), /merchant/);
+  assert.throws(() => validateDeployment(methods, config, "merchant", "other"), /SAC/);
+  const mismatch = { ...env, SAC_ID: env.CONTRACT_ID };
+  assert.equal((await call("GET", "/api/readiness", undefined, mismatch))[1].error.code, "Mismatch");
+});
+
+test("optional staff roles restrict merchant actions without blocking buyer routes", async () => {
+  const token = "sales".repeat(8);
+  const settings = { ...env, STAFF_KEYS: JSON.stringify([{ role: "sales", token }]) };
+  const post = path => worker.fetch(new Request(`http://x/api/${path}`, { method: "POST", headers: { Authorization: `Bearer ${token}` } }), settings);
+  assert.equal((await post("orders")).status, 400);
+  assert.equal((await post(`orders/${ORDER}/refunds`)).status, 403);
+  assert.equal((await post("events/orbit/cancel")).status, 403);
+  assert.equal((await post(`orders/${ORDER}/pay`)).status, 400);
+  assert.equal((await call("POST", "/api/orders", {}, settings))[0], 403);
+  assert.equal((await call("GET", "/api/orders?event=bad%20event"))[0], 400);
+});
+
+test("only configured asset routes can select another escrow", async () => {
+  const routes = [{ code: "EUR7", sac: env.SAC_ID, contract: env.SAC_ID }];
+  const config = code => worker.fetch(new Request("http://x/api/config", { headers: { "X-RefundRoute-Asset": code } }), { ...env, ASSET_ROUTES: JSON.stringify(routes) });
+  assert.equal((await config("unknown")).status, 400);
+  const result = await (await config("EUR7")).json();
+  assert.equal(result.asset.code, "EUR7");
+  assert.equal(result.contract, routes[0].contract);
+  assert.deepEqual(result.assets, ["TUSD7", "EUR7"]);
+});
 
 async function call(method, path, body, e = env) {
   const res = await worker.fetch(new Request(`http://x${path}`, {
@@ -29,6 +77,11 @@ test("config exposes only public deployment data", async () => {
   const [status, body] = await call("GET", "/api/config");
   assert.equal(status, 200);
   assert.equal(body.contract, env.CONTRACT_ID);
+  assert.equal(body.faucetConfigured, false);
+  const issuer = Keypair.random().secret();
+  const [, configured] = await call("GET", "/api/config", undefined, { ...env, ISSUER_SECRET: issuer });
+  assert.equal(configured.faucetConfigured, true);
+  assert.ok(!JSON.stringify(configured).includes(issuer));
   assert.equal(body.merchant, Keypair.fromSecret(env.MERCHANT_SECRET).publicKey());
   assert.ok(!JSON.stringify(body).includes(env.MERCHANT_SECRET));
 });

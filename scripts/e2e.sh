@@ -29,7 +29,8 @@ FAILED=0
   echo "- Escrow: [\`$CONTRACT_ID\`](https://stellar.expert/explorer/testnet/contract/$CONTRACT_ID)"
   echo "- Token: \`$SAC_ID\` ($ASSET_CODE:$ASSET_ISSUER)"
   echo "- Merchant: \`$MERCHANT_ADDRESS\` · Payer: \`$PAYER\`"
-  echo "- Commit: \`$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)\`"
+  echo "- Source: https://github.com/$(git -C "$ROOT" remote get-url origin | cut -d/ -f4-5 | sed 's/\.git$//')/commit/$(git -C "$ROOT" rev-parse HEAD)"
+  echo "- WASM SHA-256: \`$(sha256sum "$ROOT/contracts/escrow/target/wasm32v1-none/release/refundroute_escrow.wasm" | cut -d' ' -f1)\`"
   echo
   echo "Rejections are simulation results: the contract refused, so nothing was submitted."
   echo
@@ -70,10 +71,6 @@ step RR01 "payer pays again" WrongPhase rr-payer \
   pay --order "$O" --expected_price 1000000000 --expected_sac "$SAC_ID" --expected_dispute_until $((T + 3600))
 step RR03 "refund R1: 70.00 at v1" ok rr-merchant \
   refund --order "$O" --request "$(id "r1-$STAMP")" --value 700000000 --expected_version 1
-SEND=(--send=yes)
-step RR04 "replay R1 unchanged (stored receipt, no transfer)" ok rr-merchant \
-  refund --order "$O" --request "$(id "r1-$STAMP")" --value 700000000 --expected_version 1
-SEND=()
 step RR04 "reuse R1 with 30.00" IntentMismatch rr-merchant \
   refund --order "$O" --request "$(id "r1-$STAMP")" --value 300000000 --expected_version 1
 step RR05 "refund R2 approved against stale v1" WrongVersion rr-merchant \
@@ -82,6 +79,10 @@ step RR03 "refund R2: 50.00 at v2 (30.00 left)" OverLimit rr-merchant \
   refund --order "$O" --request "$(id "r2-$STAMP")" --value 500000000 --expected_version 2
 step RR03 "refund R3: 30.00 at v2" ok rr-merchant \
   refund --order "$O" --request "$(id "r3-$STAMP")" --value 300000000 --expected_version 2
+SEND=(--send=yes)
+step RR04 "replay R3 unchanged (stored receipt, no transfer)" ok rr-merchant \
+  refund --order "$O" --request "$(id "r3-$STAMP")" --value 300000000 --expected_version 2
+SEND=()
 step RR03 "merchant release before the dispute deadline" DisputeWindowActive rr-merchant \
   release --order "$O" --expected_version 3
 step RR03 "final state" ok rr-merchant get_order --order "$O"

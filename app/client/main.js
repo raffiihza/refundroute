@@ -2,15 +2,18 @@
 // console (server signs open / refund / release), activity timeline merged
 // from on-chain events and local attempts, and the guided 70/50/30 demo.
 
-import { ApiError, api, settle } from "./api.js";
+import { ApiError, api, assetRoute, settle, setStaffKey } from "./api.js";
 import * as batch from "./batch.js";
-import { $, amount, esc, setStatus, short, store, utc, utcFromMs } from "./ui.js";
+import { journey } from "./journey.js";
+import { $, amount, esc, setStatus, setToken, short, store, utc, utcFromMs } from "./ui.js";
 import * as wallet from "./wallet.js";
 import { fromUnits, toUnits } from "../src/shared.js";
 
 const now = () => Math.floor(Date.now() / 1000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const newKey = () => crypto.randomUUID();
+const savedOrder = assetRoute ? `order.${assetRoute}` : "order";
+const assetText = text => text.replaceAll("TUSD7", state.config?.asset.code ?? "TUSD7");
 
 const state = {
   config: null,
@@ -105,8 +108,8 @@ async function fundWallet() {
   setStatus(status, "Funding with Friendbot…");
   let r = await api(`wallets/${me()}/fund`, {});
   if (r.sign) {
-    setStatus(status, "Adding the TUSD7 trustline and receiving 1,000 TUSD7…");
-    r = await api(`wallets/${me()}/fund`, { signed: wallet.signSetup(state.kp, r.sign, state.config.passphrase) });
+    setStatus(status, assetText("Adding the TUSD7 trustline and receiving 1,000 TUSD7…"));
+    r = await api(`wallets/${me()}/fund`, { signed: await wallet.signSetup(state.kp, r.sign, state.config.passphrase, state.config.asset) });
   }
   state.balances = r.wallet;
   setStatus(status, "Wallet ready.", "ok");
@@ -120,7 +123,7 @@ async function refreshWallet() {
 
 async function openOrder({ price, payMinutes, disputeMinutes }) {
   setStatus($("checkout-status"), "The merchant is opening your order on-chain…");
-  const r = await api("orders", { payer: me(), price: String(price), pay_minutes: payMinutes, dispute_minutes: disputeMinutes });
+  const r = await api("orders", { event: batch.selectedEvent(), payer: me(), price: String(price), pay_minutes: payMinutes, dispute_minutes: disputeMinutes });
   state.order = { id: r.id, payer: me(), phase: "Opening" };
   state.events = [];
   if (!$("app").hidden) history.replaceState(null, "", `#order=${r.id}`);
@@ -137,7 +140,7 @@ async function preparePay() {
 async function pay() {
   const o = state.order;
   if (state.pay?.id !== o.id) await preparePay();
-  const signed = wallet.signCall(state.kp, state.pay.xdr, state.config.passphrase, {
+  const signed = await wallet.signCall(state.kp, state.pay.xdr, state.config.passphrase, {
     contract: state.config.contract,
     method: "pay",
     args: [o.id, o.price, state.config.sac, o.dispute_until],
@@ -154,7 +157,7 @@ async function hold(active) {
     const { xdr } = await api(`orders/${o.id}/hold`, {
       payer: me(), active, expected_version: o.version, expected_remaining: o.remaining,
     });
-    const signed = wallet.signCall(state.kp, xdr, state.config.passphrase, {
+    const signed = await wallet.signCall(state.kp, xdr, state.config.passphrase, {
       contract: state.config.contract,
       method: active ? "flag" : "clear_hold",
       args: active ? [o.id, o.version] : [o.id, o.version, o.remaining],
@@ -210,7 +213,7 @@ async function loadOrder(id) {
     const o = await api(`orders/${id}`);
     if (id !== state.order?.id) return;
     state.order = o;
-    store.set("order", id);
+    store.set(savedOrder, id);
     api(`orders/${id}/events`).then((ev) => {
       if (state.order?.id === id) { state.events = ev; renderTimeline(); }
     }, () => {});
@@ -238,9 +241,13 @@ function selectOrder(id) {
 
 function newOrder() {
   state.order = null;
+  state.pay = null;
+  state.lastRefund = null;
+  state.refundKey = newKey();
+  for (const name of ["lookup", "buyer", "refund", "payout", "checkout"]) setStatus($(`${name}-status`), "");
   state.events = [];
   state.held = null;
-  store.set("order", null);
+  store.set(savedOrder, null);
   history.replaceState(null, "", "#app");
   render();
 }
@@ -281,7 +288,45 @@ function showDemoResult(demo, text) {
   });
 }
 
+async function runCancellation() {
+  const event = `live_${crypto.randomUUID().slice(0, 8)}`;
+  const status = $("live-status");
+  const results = $("live-results");
+  const checkpoint = $("live-pause").checked ? batch.savePlan : null;
+  results.replaceChildren();
+  $("demo-bar").hidden = true;
+  newOrder();
+  await run("cancellation", status, async () => {
+    batch.selectEvent(event);
+    reveal("live-demo");
+    const result = await journey(state.config, event, (message, step) => {
+      setStatus(status, message + "…");
+      if (!step) return;
+      const link = document.createElement("a");
+      link.href = `https://stellar.expert/explorer/testnet/tx/${step.hash}`;
+      link.target = "_blank";
+      link.rel = "noopener";
+      const action = { open_ticket: "Ticket", pay: "Paid", refund: "Refund", cancel: "Cancelled" }[step.method];
+      link.textContent = `${action}${step.delta ? ` ${Math.abs(step.delta)}` : ""} ↗`;
+      results.append(link);
+    }, { checkpoint });
+    if (result.paused) {
+      setStatus(status, "Checkpoint saved. Close this tab, reopen the app in this browser, then choose Bulk refunds → Resume run. 40 remains for buyer 2.", "ok");
+      return;
+    }
+    setStatus(status, "Both wallets restored · 100 returned, 0 remaining. Retry returned a stored receipt.", "ok");
+    for (const [index, buyer] of result.buyers.entries()) {
+      const link = document.createElement("a");
+      link.href = receiptURL(buyer.order, result.asset);
+      link.textContent = `Buyer ${index + 1} receipt →`;
+      results.append(link);
+    }
+  });
+  await batch.load();
+}
+
 async function runDemo() {
+  batch.selectEvent(`demo_${crypto.randomUUID().slice(0, 8)}`);
   const refundStep = (text) => async () => {
     $("refund-amount").value = text;
     setStatus($("refund-status"), "");
@@ -370,13 +415,20 @@ function render() {
   renderTimeline();
   batch.render();
   $("demo-start").disabled = Boolean(state.busy) || !state.config;
-  $("try-demo").disabled = Boolean(state.busy);
+  $("live-pause").disabled = $("live-start").disabled = $("demo-start").disabled;
+  $("try-live").disabled = $("try-demo").disabled = Boolean(state.busy);
+  for (const link of document.querySelectorAll(".receipt-link")) {
+    link.hidden = !state.order?.price;
+    if (!link.hidden) link.href = receiptURL(state.order.id, state.config.asset.code);
+  }
 }
+
+const receiptURL = (order, asset) => `/receipt.html?${new URLSearchParams({ order, asset, contract: state.config.contract })}`;
 
 function renderDemo() {
   const d = state.demo;
   $("demo-step").textContent = d.done ? "Demo" : `Step ${d.step} of ${d.total}`;
-  $("demo-text").textContent = d.text;
+  $("demo-text").textContent = assetText(d.text);
   $("demo-progress").style.width = `${(d.step / d.total) * 100}%`;
   $("demo-pause").hidden = $("demo-next").hidden = d.done || d.stopped;
   $("demo-pause").textContent = d.paused ? "Resume" : "Pause";
@@ -389,7 +441,7 @@ function renderWallet() {
   const b = state.balances;
   $("wallet-none").hidden = Boolean(state.kp);
   $("wallet-ready").hidden = !state.kp;
-  $("wallet-create").disabled = Boolean(state.busy);
+  $("wallet-connect").disabled = $("wallet-create").disabled = Boolean(state.busy);
   busy($("wallet-create"), "wallet");
   const tag = $("wallet-tag");
   if (!state.kp) { tag.textContent = ""; tag.className = "tag"; return; }
@@ -401,7 +453,7 @@ function renderWallet() {
   $("wallet-address").textContent = me();
   const low = !b || !funded || BigInt(b.token) < toUnits("100");
   $("wallet-topup").hidden = !low;
-  $("wallet-topup").textContent = funded ? "Top up TUSD7" : "Fund wallet";
+  $("wallet-topup").textContent = funded ? assetText("Top up TUSD7") : "Fund wallet";
   $("wallet-topup").disabled = Boolean(state.busy);
   busy($("wallet-topup"), "wallet");
 }
@@ -457,6 +509,7 @@ function renderBuyer() {
   } else if (o.phase === "Open") {
     const payLeft = left(o.pay_until);
     facts = fact("Merchant", `<code title="${esc(cfg.merchant)}">${short(cfg.merchant, 6)}</code>`)
+      + fact("Event", esc(o.event || "Standalone"))
       + fact("Order", `<code title="${o.id}">${short(o.id, 8)}</code>`)
       + fact("Network", `Stellar ${esc(cfg.network)}`)
       + fact("Token", `${esc(cfg.asset.code)} <small>issued by <code title="${esc(cfg.asset.issuer)}">${short(cfg.asset.issuer)}</code> · contract <code title="${esc(cfg.sac)}">${short(cfg.sac)}</code></small>`)
@@ -494,8 +547,8 @@ function renderBuyer() {
     $("hold-box").classList.toggle("on", o.hold);
     $("hold-title").textContent = o.hold ? "Payout frozen" : "Freeze payout";
     $("hold-help").textContent = o.hold
-      ? `The merchant can't release funds while this is on. Lifting it confirms ${amount(o.remaining)} is still in escrow.`
-      : windowOpen ? "Stops the merchant from releasing funds until you lift it. Refunds still reach you."
+      ? `Freeze ends ${new Date((Number(o.dispute_until) + 604800) * 1000).toUTCString()}. Lifting confirms ${amount(o.remaining)} remains.`
+      : windowOpen ? "Stops payout until seven days after the dispute deadline. Refunds still reach you."
         : "The dispute window has closed.";
     const btn = $("hold-submit");
     btn.textContent = o.hold ? "Lift freeze" : "Freeze payout";
@@ -595,10 +648,11 @@ function renderPayout() {
   const closedWindow = Number(o.dispute_until) < now();
   const wait = left(Number(o.dispute_until) + 1);
   check("chk-window", closedWindow, closedWindow ? `closed ${utc(o.dispute_until)}` : `${wait} left`);
-  check("chk-hold", !o.hold, o.hold ? "frozen" : "none");
+  const frozen = o.hold && now() <= Number(o.dispute_until) + 604800;
+  check("chk-hold", !frozen, frozen ? "frozen" : "none");
   const releasable = ["Paid", "Partial", "Refunded"].includes(o.phase);
   rel.hidden = !releasable;
-  const ready = closedWindow && !o.hold;
+  const ready = closedWindow && !frozen;
   const rem = BigInt(o.remaining);
   rel.textContent = rem > 0n ? `${ready ? "Release" : "Try to release"} ${amount(rem)}` : "Close order (nothing left)";
   rel.className = `btn block ${ready ? "primary" : ""}`;
@@ -668,6 +722,16 @@ function copy(text) {
 }
 
 function bind() {
+  $("wallet-connect").onclick = () => run("wallet", $("wallet-status"), async () => {
+    state.kp = await wallet.connect();
+    await refreshWallet();
+  });
+  $("staff").onclick = () => {
+    const key = prompt("Staff access key for this tab. Leave blank to sign out.");
+    if (key === null) return;
+    setStaffKey(key.trim());
+    $("staff").textContent = key.trim() ? "Change staff key" : "Staff sign-in";
+  };
   $("wallet-create").onclick = () => run("wallet", $("wallet-status"), async () => {
     state.kp = wallet.create();
     render();
@@ -753,6 +817,11 @@ function bind() {
   $("expire-submit").onclick = () => run("expire", $("payout-status"), expire);
 
   $("demo-start").onclick = runDemo;
+  $("live-start").onclick = runCancellation;
+  $("try-live").onclick = () => {
+    startDemo = "live";
+    location.hash = "app";
+  };
   $("try-demo").onclick = () => {
     startDemo = true;
     location.hash = "app";
@@ -821,9 +890,9 @@ async function routeFromHash() {
   startDemo = false;
   if (!state.config) return;
   $("contract-link").hidden = false;
-  if (demo && !state.busy) return runDemo();
+  if (demo && !state.busy) return demo === "live" ? runCancellation() : runDemo();
   if (id) return selectOrder(id);
-  const saved = store.get("order", null);
+  const saved = store.get(savedOrder, null);
   if (saved && !state.held) {
     history.replaceState(null, "", `#order=${saved}`);
     if (state.order?.id !== saved) selectOrder(saved);
@@ -832,24 +901,39 @@ async function routeFromHash() {
 
 async function connect() {
   try {
-    state.config = await api("config");
+    const [config, readiness] = await Promise.all([api("config"), api("readiness")]);
+    if (!readiness.ready || readiness.contract !== config.contract) throw new Error("Deployment changed. Reload and retry.");
+    state.config = config;
   } catch (e) {
-    $("config-error").textContent = `Server not ready: ${e.message}`;
+    $("config-message").textContent = `Server not ready: ${e.message}`;
     $("config-error").hidden = false;
     loading = null;
     return;
   }
   $("config-error").hidden = true;
+  $("workspace").inert = false;
   const link = $("contract-link");
   link.href = `https://stellar.expert/explorer/${state.config.network}/contract/${state.config.contract}`;
   $("contract-id").textContent = short(state.config.contract);
   $("network").textContent = state.config.network === "mainnet" ? "Mainnet" : "Testnet";
-  batch.load();
+  $("staff").hidden = !state.config.staffRequired;
+  setToken(state.config.asset.code);
+  const choice = $("asset-choice");
+  const assets = state.config.assets ?? [state.config.asset.code];
+  choice.replaceChildren(...assets.map(code => new Option(code, code)));
+  choice.value = state.config.asset.code;
+  choice.hidden = assets.length < 2;
+  choice.onchange = () => { location.href = `/?asset=${encodeURIComponent(choice.value)}#app`; };
+  for (const label of document.querySelectorAll("#wallet-none p, .money-input em, .balance span")) {
+    label.textContent = assetText(label.textContent);
+  }
+  batch.connect(state.config);
   await refreshWallet();
   render();
 }
 
 batch.init({
+  reset: newOrder,
   busy: () => state.busy,
   setBusy: (name) => { state.busy = name; render(); },
   open: (id) => { location.hash = `order=${id}`; reveal("ledger-card"); },

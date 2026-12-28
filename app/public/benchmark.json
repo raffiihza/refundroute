@@ -1,0 +1,640 @@
+{
+  "event": "bench_1798446077895",
+  "contract": "CAIHMU56TNKQPS5FCDDH4L4KOE2GZBVTAK3IIWNUPCRNMN3SUPYYP5MW",
+  "issuer": "GCV62KVPKK2NP4V274REFNBLQZACA2DMPP22NW7PG3B5B26FTPFPDRHZ",
+  "asset": "TUSD7",
+  "buyers": [
+    {
+      "payer": "GBHBUO64K66OQQ6DY2LNBYQJECYQFXSJATNEZVICN4AZZW7UQIC2URKV",
+      "order": "a3b07d95a58cedc74828f018245a1941ff79bccae7ece19c19a66d752c241f07",
+      "price": 60,
+      "before": "10000000000",
+      "after": "10000000000",
+      "remaining": "0"
+    },
+    {
+      "payer": "GB75FPMQ734PYU3KA6N2WLI3BZKNBBAUUESZM6UQZFA6U3UV6D5NRUV5",
+      "order": "b19444f57e10d232ac381729a8a4697992941cbb87f0565deb49735c9c2a3ce9",
+      "price": 40,
+      "before": "10000000000",
+      "after": "10000000000",
+      "remaining": "0"
+    },
+    {
+      "payer": "GCGEZVYMM6FCO7ELHUR4VRUREIRD6EY7U6SBC5R5DV6W3CBEPHFVQJXD",
+      "order": "1818084697f1eef312e440827fe0e2260970156ea9ed4948ff060678a620b420",
+      "price": 60,
+      "before": "10000000000",
+      "after": "10000000000",
+      "remaining": "0"
+    },
+    {
+      "payer": "GA4C2R4JTUIVMULG2W57BTN3RWIMATTTD3EXRUC4B2QOI7I6TYUJQ7NZ",
+      "order": "c7d796e7cb79c51bcf15f8b345096c2d9a33a0387d542b002b7a1ee177506b98",
+      "price": 40,
+      "before": "10000000000",
+      "after": "10000000000",
+      "remaining": "0"
+    },
+    {
+      "payer": "GCT7YTJBIBQPV5WKKIKXCTIGT6JF4LUTGDSEAPOKMUJSCTC33FCGPZIY",
+      "order": "bd1eea816c07f6a6dbc9a3bcd1bc0a110af6ee4f6c4bc7a34b09b9cf4a31233c",
+      "price": 60,
+      "before": "10000000000",
+      "after": "10000000000",
+      "remaining": "0"
+    },
+    {
+      "payer": "GB72TI6OFE7SNR2PIHFPRFHSXK4BVGUCNTOVKQAPCWQ37VYXNYNIYTT6",
+      "order": "30e95c4e284ec8d725d602c5f2c747f59e5a161f658f8bdc61ad67629514393c",
+      "price": 40,
+      "before": "10000000000",
+      "after": "10000000000",
+      "remaining": "0"
+    },
+    {
+      "payer": "GDTJPQ7QXXUWDMMYKAFMTZVCBQ2FE5NGFLSSLFVGFVZU7TG3NWSRMKDT",
+      "order": "d7fac0195fc331f159ae2551ccb9081f942afea6f4027878f6047fdd0c59d984",
+      "price": 60,
+      "before": "10000000000",
+      "after": "10000000000",
+      "remaining": "0"
+    },
+    {
+      "payer": "GCNWHELROUDVQSZXQ26IJBKISIZFEB3O7K2CG6T5EA7CDKDUS43GL4FJ",
+      "order": "e5a15b3c27cd3ddc383c9ff8eaa9653cf77473636c9fd79c8307f447d127c127",
+      "price": 40,
+      "before": "10000000000",
+      "after": "10000000000",
+      "remaining": "0"
+    },
+    {
+      "payer": "GAMHADL2GGMKIKVQX7MPQNCRVA5TK7PWL3FXNY7NPXF4JWT2IXL7RZCO",
+      "order": "ae90eb700895f52385facd0f4cb2a42d388bf2b8ff896940b8b774fb08a9b16a",
+      "price": 60,
+      "before": "10000000000",
+      "after": "10000000000",
+      "remaining": "0"
+    },
+    {
+      "payer": "GDG3HDS7AMC7DFQZMQK2YGFXMTAPFYLFYFJBQTURMCXHH7TL7QQPRO7R",
+      "order": "b85839e1e8812e0c66605ec4cfb10fd18bd556df2891daa5d15827fa497aef34",
+      "price": 40,
+      "before": "10000000000",
+      "after": "10000000000",
+      "remaining": "0"
+    }
+  ],
+  "steps": [
+    {
+      "hash": "23b7a70154a40326b9b623d70693b454ee05d159b93eed522a3c64956ddcec83",
+      "method": "open_ticket",
+      "order": "a3b07d95a58cedc74828f018245a1941ff79bccae7ece19c19a66d752c241f07",
+      "payer": "GBHBUO64K66OQQ6DY2LNBYQJECYQFXSJATNEZVICN4AZZW7UQIC2URKV",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        "a3b07d95a58cedc74828f018245a1941ff79bccae7ece19c19a66d752c241f07",
+        "GBHBUO64K66OQQ6DY2LNBYQJECYQFXSJATNEZVICN4AZZW7UQIC2URKV",
+        "600000000",
+        "1798449692",
+        "1798453292"
+      ],
+      "ledger": 6484487,
+      "at": "2026-12-28T08:21:36Z",
+      "fee": "1065256"
+    },
+    {
+      "hash": "f7bf9e9c0bc87e33a4d106289bd210263c7994288e5e508506e0d157f88ed155",
+      "method": "pay",
+      "order": "a3b07d95a58cedc74828f018245a1941ff79bccae7ece19c19a66d752c241f07",
+      "payer": "GBHBUO64K66OQQ6DY2LNBYQJECYQFXSJATNEZVICN4AZZW7UQIC2URKV",
+      "delta": -60,
+      "args": [
+        "a3b07d95a58cedc74828f018245a1941ff79bccae7ece19c19a66d752c241f07",
+        "600000000",
+        "CDBT5IBKARZ2OGLTXRL76X6BZUT5334EOHJV6U7BOEW6URMEGTA3PGPZ",
+        "1798453292"
+      ],
+      "ledger": 6484488,
+      "at": "2026-12-28T08:21:41Z",
+      "fee": "11139"
+    },
+    {
+      "hash": "b92cb6eddddfc94f0a291f88c9f33c4a1d9a0bdf994c9e8e965dc9a6589fb3ce",
+      "method": "open_ticket",
+      "order": "b19444f57e10d232ac381729a8a4697992941cbb87f0565deb49735c9c2a3ce9",
+      "payer": "GB75FPMQ734PYU3KA6N2WLI3BZKNBBAUUESZM6UQZFA6U3UV6D5NRUV5",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        "b19444f57e10d232ac381729a8a4697992941cbb87f0565deb49735c9c2a3ce9",
+        "GB75FPMQ734PYU3KA6N2WLI3BZKNBBAUUESZM6UQZFA6U3UV6D5NRUV5",
+        "400000000",
+        "1798449717",
+        "1798453317"
+      ],
+      "ledger": 6484492,
+      "at": "2026-12-28T08:22:01Z",
+      "fee": "914388"
+    },
+    {
+      "hash": "eda3c2321ffce4d344112174fc131c407b881a7f938d4f4ee6597c36497762ac",
+      "method": "pay",
+      "order": "b19444f57e10d232ac381729a8a4697992941cbb87f0565deb49735c9c2a3ce9",
+      "payer": "GB75FPMQ734PYU3KA6N2WLI3BZKNBBAUUESZM6UQZFA6U3UV6D5NRUV5",
+      "delta": -40,
+      "args": [
+        "b19444f57e10d232ac381729a8a4697992941cbb87f0565deb49735c9c2a3ce9",
+        "400000000",
+        "CDBT5IBKARZ2OGLTXRL76X6BZUT5334EOHJV6U7BOEW6URMEGTA3PGPZ",
+        "1798453317"
+      ],
+      "ledger": 6484493,
+      "at": "2026-12-28T08:22:06Z",
+      "fee": "11139"
+    },
+    {
+      "hash": "3f23353d1b79e6c09dd410ec9c537123eac05f1fd7f27695033e2b58e855afd7",
+      "method": "open_ticket",
+      "order": "1818084697f1eef312e440827fe0e2260970156ea9ed4948ff060678a620b420",
+      "payer": "GCGEZVYMM6FCO7ELHUR4VRUREIRD6EY7U6SBC5R5DV6W3CBEPHFVQJXD",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        "1818084697f1eef312e440827fe0e2260970156ea9ed4948ff060678a620b420",
+        "GCGEZVYMM6FCO7ELHUR4VRUREIRD6EY7U6SBC5R5DV6W3CBEPHFVQJXD",
+        "600000000",
+        "1798449742",
+        "1798453342"
+      ],
+      "ledger": 6484497,
+      "at": "2026-12-28T08:22:26Z",
+      "fee": "914388"
+    },
+    {
+      "hash": "e71ed95f762ab02ea0f43b8f2d1e86303e89e5ae9fb058e8acc494521d27f580",
+      "method": "pay",
+      "order": "1818084697f1eef312e440827fe0e2260970156ea9ed4948ff060678a620b420",
+      "payer": "GCGEZVYMM6FCO7ELHUR4VRUREIRD6EY7U6SBC5R5DV6W3CBEPHFVQJXD",
+      "delta": -60,
+      "args": [
+        "1818084697f1eef312e440827fe0e2260970156ea9ed4948ff060678a620b420",
+        "600000000",
+        "CDBT5IBKARZ2OGLTXRL76X6BZUT5334EOHJV6U7BOEW6URMEGTA3PGPZ",
+        "1798453342"
+      ],
+      "ledger": 6484498,
+      "at": "2026-12-28T08:22:31Z",
+      "fee": "11139"
+    },
+    {
+      "hash": "54e91cb29d81d3cc7ccc7b9bbf42b61c9c016cdf9de9063d552467301e80633b",
+      "method": "open_ticket",
+      "order": "c7d796e7cb79c51bcf15f8b345096c2d9a33a0387d542b002b7a1ee177506b98",
+      "payer": "GA4C2R4JTUIVMULG2W57BTN3RWIMATTTD3EXRUC4B2QOI7I6TYUJQ7NZ",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        "c7d796e7cb79c51bcf15f8b345096c2d9a33a0387d542b002b7a1ee177506b98",
+        "GA4C2R4JTUIVMULG2W57BTN3RWIMATTTD3EXRUC4B2QOI7I6TYUJQ7NZ",
+        "400000000",
+        "1798449767",
+        "1798453367"
+      ],
+      "ledger": 6484502,
+      "at": "2026-12-28T08:22:51Z",
+      "fee": "914388"
+    },
+    {
+      "hash": "828be166cb1bfd2d78b5829f4834c81e8df21d70e8ded042541cade4ffe0cbe2",
+      "method": "pay",
+      "order": "c7d796e7cb79c51bcf15f8b345096c2d9a33a0387d542b002b7a1ee177506b98",
+      "payer": "GA4C2R4JTUIVMULG2W57BTN3RWIMATTTD3EXRUC4B2QOI7I6TYUJQ7NZ",
+      "delta": -40,
+      "args": [
+        "c7d796e7cb79c51bcf15f8b345096c2d9a33a0387d542b002b7a1ee177506b98",
+        "400000000",
+        "CDBT5IBKARZ2OGLTXRL76X6BZUT5334EOHJV6U7BOEW6URMEGTA3PGPZ",
+        "1798453367"
+      ],
+      "ledger": 6484503,
+      "at": "2026-12-28T08:22:56Z",
+      "fee": "11139"
+    },
+    {
+      "hash": "8135e872f68b7e7454feb4e45295784ebe33f0429bef0607ac8b9230765b7262",
+      "method": "open_ticket",
+      "order": "bd1eea816c07f6a6dbc9a3bcd1bc0a110af6ee4f6c4bc7a34b09b9cf4a31233c",
+      "payer": "GCT7YTJBIBQPV5WKKIKXCTIGT6JF4LUTGDSEAPOKMUJSCTC33FCGPZIY",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        "bd1eea816c07f6a6dbc9a3bcd1bc0a110af6ee4f6c4bc7a34b09b9cf4a31233c",
+        "GCT7YTJBIBQPV5WKKIKXCTIGT6JF4LUTGDSEAPOKMUJSCTC33FCGPZIY",
+        "600000000",
+        "1798449792",
+        "1798453392"
+      ],
+      "ledger": 6484507,
+      "at": "2026-12-28T08:23:16Z",
+      "fee": "914388"
+    },
+    {
+      "hash": "e09171008127d705d697774e262edecf5ea2e01040444e8471f9a163acbd9ea7",
+      "method": "pay",
+      "order": "bd1eea816c07f6a6dbc9a3bcd1bc0a110af6ee4f6c4bc7a34b09b9cf4a31233c",
+      "payer": "GCT7YTJBIBQPV5WKKIKXCTIGT6JF4LUTGDSEAPOKMUJSCTC33FCGPZIY",
+      "delta": -60,
+      "args": [
+        "bd1eea816c07f6a6dbc9a3bcd1bc0a110af6ee4f6c4bc7a34b09b9cf4a31233c",
+        "600000000",
+        "CDBT5IBKARZ2OGLTXRL76X6BZUT5334EOHJV6U7BOEW6URMEGTA3PGPZ",
+        "1798453392"
+      ],
+      "ledger": 6484508,
+      "at": "2026-12-28T08:23:21Z",
+      "fee": "11139"
+    },
+    {
+      "hash": "9c39ea4dfeb720953b8e5612d01543496f16af94d00765f771c504ccae862180",
+      "method": "open_ticket",
+      "order": "30e95c4e284ec8d725d602c5f2c747f59e5a161f658f8bdc61ad67629514393c",
+      "payer": "GB72TI6OFE7SNR2PIHFPRFHSXK4BVGUCNTOVKQAPCWQ37VYXNYNIYTT6",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        "30e95c4e284ec8d725d602c5f2c747f59e5a161f658f8bdc61ad67629514393c",
+        "GB72TI6OFE7SNR2PIHFPRFHSXK4BVGUCNTOVKQAPCWQ37VYXNYNIYTT6",
+        "400000000",
+        "1798449817",
+        "1798453417"
+      ],
+      "ledger": 6484512,
+      "at": "2026-12-28T08:23:41Z",
+      "fee": "914388"
+    },
+    {
+      "hash": "49724e5a615b238e74a92abb14c2f98dcf5ff38f4d379fc6d4fa4e7b82a3937b",
+      "method": "pay",
+      "order": "30e95c4e284ec8d725d602c5f2c747f59e5a161f658f8bdc61ad67629514393c",
+      "payer": "GB72TI6OFE7SNR2PIHFPRFHSXK4BVGUCNTOVKQAPCWQ37VYXNYNIYTT6",
+      "delta": -40,
+      "args": [
+        "30e95c4e284ec8d725d602c5f2c747f59e5a161f658f8bdc61ad67629514393c",
+        "400000000",
+        "CDBT5IBKARZ2OGLTXRL76X6BZUT5334EOHJV6U7BOEW6URMEGTA3PGPZ",
+        "1798453417"
+      ],
+      "ledger": 6484513,
+      "at": "2026-12-28T08:23:46Z",
+      "fee": "11139"
+    },
+    {
+      "hash": "fdaa8bea42d0bd32c89bf0e3a10a6a9e29ef17c3e69ae2c53fa4a44462de64cf",
+      "method": "open_ticket",
+      "order": "d7fac0195fc331f159ae2551ccb9081f942afea6f4027878f6047fdd0c59d984",
+      "payer": "GDTJPQ7QXXUWDMMYKAFMTZVCBQ2FE5NGFLSSLFVGFVZU7TG3NWSRMKDT",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        "d7fac0195fc331f159ae2551ccb9081f942afea6f4027878f6047fdd0c59d984",
+        "GDTJPQ7QXXUWDMMYKAFMTZVCBQ2FE5NGFLSSLFVGFVZU7TG3NWSRMKDT",
+        "600000000",
+        "1798449842",
+        "1798453442"
+      ],
+      "ledger": 6484517,
+      "at": "2026-12-28T08:24:06Z",
+      "fee": "914388"
+    },
+    {
+      "hash": "33e864e94aa77181c6d7e5ce9684d89f0a44bee07186d62400187126b5a32c01",
+      "method": "pay",
+      "order": "d7fac0195fc331f159ae2551ccb9081f942afea6f4027878f6047fdd0c59d984",
+      "payer": "GDTJPQ7QXXUWDMMYKAFMTZVCBQ2FE5NGFLSSLFVGFVZU7TG3NWSRMKDT",
+      "delta": -60,
+      "args": [
+        "d7fac0195fc331f159ae2551ccb9081f942afea6f4027878f6047fdd0c59d984",
+        "600000000",
+        "CDBT5IBKARZ2OGLTXRL76X6BZUT5334EOHJV6U7BOEW6URMEGTA3PGPZ",
+        "1798453442"
+      ],
+      "ledger": 6484518,
+      "at": "2026-12-28T08:24:11Z",
+      "fee": "11139"
+    },
+    {
+      "hash": "35ba64f19bf204f864c6350b0697c02436b5f79531a854f843bb24143dcb4248",
+      "method": "open_ticket",
+      "order": "e5a15b3c27cd3ddc383c9ff8eaa9653cf77473636c9fd79c8307f447d127c127",
+      "payer": "GCNWHELROUDVQSZXQ26IJBKISIZFEB3O7K2CG6T5EA7CDKDUS43GL4FJ",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        "e5a15b3c27cd3ddc383c9ff8eaa9653cf77473636c9fd79c8307f447d127c127",
+        "GCNWHELROUDVQSZXQ26IJBKISIZFEB3O7K2CG6T5EA7CDKDUS43GL4FJ",
+        "400000000",
+        "1798449867",
+        "1798453467"
+      ],
+      "ledger": 6484522,
+      "at": "2026-12-28T08:24:31Z",
+      "fee": "914388"
+    },
+    {
+      "hash": "58cec0ff0ac618898764d7cbd50cba49242182c4a78bad17e9fa384d5a0bca44",
+      "method": "pay",
+      "order": "e5a15b3c27cd3ddc383c9ff8eaa9653cf77473636c9fd79c8307f447d127c127",
+      "payer": "GCNWHELROUDVQSZXQ26IJBKISIZFEB3O7K2CG6T5EA7CDKDUS43GL4FJ",
+      "delta": -40,
+      "args": [
+        "e5a15b3c27cd3ddc383c9ff8eaa9653cf77473636c9fd79c8307f447d127c127",
+        "400000000",
+        "CDBT5IBKARZ2OGLTXRL76X6BZUT5334EOHJV6U7BOEW6URMEGTA3PGPZ",
+        "1798453467"
+      ],
+      "ledger": 6484523,
+      "at": "2026-12-28T08:24:36Z",
+      "fee": "11139"
+    },
+    {
+      "hash": "18e0f259e81becc182367595a746351964fc0af5dbae4bbecc152019f70e3924",
+      "method": "open_ticket",
+      "order": "ae90eb700895f52385facd0f4cb2a42d388bf2b8ff896940b8b774fb08a9b16a",
+      "payer": "GAMHADL2GGMKIKVQX7MPQNCRVA5TK7PWL3FXNY7NPXF4JWT2IXL7RZCO",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        "ae90eb700895f52385facd0f4cb2a42d388bf2b8ff896940b8b774fb08a9b16a",
+        "GAMHADL2GGMKIKVQX7MPQNCRVA5TK7PWL3FXNY7NPXF4JWT2IXL7RZCO",
+        "600000000",
+        "1798449892",
+        "1798453492"
+      ],
+      "ledger": 6484527,
+      "at": "2026-12-28T08:24:56Z",
+      "fee": "914388"
+    },
+    {
+      "hash": "8a70b516c50322c5cfdccaaebc7937eba7967e23eb042762aaeea3a9ef169630",
+      "method": "pay",
+      "order": "ae90eb700895f52385facd0f4cb2a42d388bf2b8ff896940b8b774fb08a9b16a",
+      "payer": "GAMHADL2GGMKIKVQX7MPQNCRVA5TK7PWL3FXNY7NPXF4JWT2IXL7RZCO",
+      "delta": -60,
+      "args": [
+        "ae90eb700895f52385facd0f4cb2a42d388bf2b8ff896940b8b774fb08a9b16a",
+        "600000000",
+        "CDBT5IBKARZ2OGLTXRL76X6BZUT5334EOHJV6U7BOEW6URMEGTA3PGPZ",
+        "1798453492"
+      ],
+      "ledger": 6484528,
+      "at": "2026-12-28T08:25:01Z",
+      "fee": "11139"
+    },
+    {
+      "hash": "4fa75c0b75835800fc04d74efc299ede617888e56071bdfd1de3073e4e04655b",
+      "method": "open_ticket",
+      "order": "b85839e1e8812e0c66605ec4cfb10fd18bd556df2891daa5d15827fa497aef34",
+      "payer": "GDG3HDS7AMC7DFQZMQK2YGFXMTAPFYLFYFJBQTURMCXHH7TL7QQPRO7R",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        "b85839e1e8812e0c66605ec4cfb10fd18bd556df2891daa5d15827fa497aef34",
+        "GDG3HDS7AMC7DFQZMQK2YGFXMTAPFYLFYFJBQTURMCXHH7TL7QQPRO7R",
+        "400000000",
+        "1798449917",
+        "1798453517"
+      ],
+      "ledger": 6484532,
+      "at": "2026-12-28T08:25:21Z",
+      "fee": "914388"
+    },
+    {
+      "hash": "05d3dc4564d9bbeb22f640eabb780750ede2db49a55ddb1047d10eb020e56266",
+      "method": "pay",
+      "order": "b85839e1e8812e0c66605ec4cfb10fd18bd556df2891daa5d15827fa497aef34",
+      "payer": "GDG3HDS7AMC7DFQZMQK2YGFXMTAPFYLFYFJBQTURMCXHH7TL7QQPRO7R",
+      "delta": -40,
+      "args": [
+        "b85839e1e8812e0c66605ec4cfb10fd18bd556df2891daa5d15827fa497aef34",
+        "400000000",
+        "CDBT5IBKARZ2OGLTXRL76X6BZUT5334EOHJV6U7BOEW6URMEGTA3PGPZ",
+        "1798453517"
+      ],
+      "ledger": 6484533,
+      "at": "2026-12-28T08:25:26Z",
+      "fee": "11139"
+    },
+    {
+      "hash": "8326d4ae55eeb821e176768339a647217199d34baf5e04c7ab8d9f0d3d2dcce4",
+      "method": "refund",
+      "order": "a3b07d95a58cedc74828f018245a1941ff79bccae7ece19c19a66d752c241f07",
+      "payer": "GBHBUO64K66OQQ6DY2LNBYQJECYQFXSJATNEZVICN4AZZW7UQIC2URKV",
+      "delta": 10,
+      "request": "1525178dd3624676ff5dabf6a922fca50d755fe52ff2f16b6c34c395e949a45f",
+      "args": [
+        "a3b07d95a58cedc74828f018245a1941ff79bccae7ece19c19a66d752c241f07",
+        "1525178dd3624676ff5dabf6a922fca50d755fe52ff2f16b6c34c395e949a45f",
+        "100000000",
+        1
+      ],
+      "ledger": 6484534,
+      "at": "2026-12-28T08:25:31Z",
+      "fee": "458099"
+    },
+    {
+      "hash": "0d5375cb1fba0ee1be57ecfc3e0cd223893f2267c0e1c8bad62388165dd77c1a",
+      "method": "cancel",
+      "delta": 0,
+      "args": [
+        "bench_1798446077895",
+        10
+      ],
+      "ledger": 6484535,
+      "at": "2026-12-28T08:25:36Z",
+      "fee": "159569"
+    },
+    {
+      "hash": "51836c57e62d912cfe7f995c96c02f65e784367463e37f4d93de76bfd7b89f4a",
+      "method": "refund",
+      "order": "a3b07d95a58cedc74828f018245a1941ff79bccae7ece19c19a66d752c241f07",
+      "payer": "GBHBUO64K66OQQ6DY2LNBYQJECYQFXSJATNEZVICN4AZZW7UQIC2URKV",
+      "delta": 50,
+      "request": "f11a9cc3fc3b9d5d78b6b9b30d7bda5607e265de5455281fd574ed617746be50",
+      "args": [
+        "a3b07d95a58cedc74828f018245a1941ff79bccae7ece19c19a66d752c241f07",
+        "f11a9cc3fc3b9d5d78b6b9b30d7bda5607e265de5455281fd574ed617746be50",
+        "500000000",
+        2
+      ],
+      "ledger": 6484536,
+      "at": "2026-12-28T08:25:41Z",
+      "fee": "453112"
+    },
+    {
+      "hash": "c29aedd9f1166a81a2b565e42e6da66957a102057273545e6282b5f5d0d3da96",
+      "method": "refund",
+      "order": "b19444f57e10d232ac381729a8a4697992941cbb87f0565deb49735c9c2a3ce9",
+      "payer": "GB75FPMQ734PYU3KA6N2WLI3BZKNBBAUUESZM6UQZFA6U3UV6D5NRUV5",
+      "delta": 40,
+      "request": "7beb3b607d75692d03a7f9a9b8a42e22f51e47f69b979499d8ac59efd12999d0",
+      "args": [
+        "b19444f57e10d232ac381729a8a4697992941cbb87f0565deb49735c9c2a3ce9",
+        "7beb3b607d75692d03a7f9a9b8a42e22f51e47f69b979499d8ac59efd12999d0",
+        "400000000",
+        1
+      ],
+      "ledger": 6484538,
+      "at": "2026-12-28T08:25:51Z",
+      "fee": "458099"
+    },
+    {
+      "hash": "0feecb22aeaf3a93bdb5390bef7b5d0e072980316b0d898ff72242759fd16b67",
+      "method": "refund",
+      "order": "1818084697f1eef312e440827fe0e2260970156ea9ed4948ff060678a620b420",
+      "payer": "GCGEZVYMM6FCO7ELHUR4VRUREIRD6EY7U6SBC5R5DV6W3CBEPHFVQJXD",
+      "delta": 60,
+      "request": "fe8a0ab44e913af1652abfd4eb0bee3d046ac940602fe23d9a7cefedce556590",
+      "args": [
+        "1818084697f1eef312e440827fe0e2260970156ea9ed4948ff060678a620b420",
+        "fe8a0ab44e913af1652abfd4eb0bee3d046ac940602fe23d9a7cefedce556590",
+        "600000000",
+        1
+      ],
+      "ledger": 6484539,
+      "at": "2026-12-28T08:25:56Z",
+      "fee": "458099"
+    },
+    {
+      "hash": "a90c7c43b042868ede46b1a3b9f2f7433a79355351d944be77e67dbb0ae54f5b",
+      "method": "refund",
+      "order": "c7d796e7cb79c51bcf15f8b345096c2d9a33a0387d542b002b7a1ee177506b98",
+      "payer": "GA4C2R4JTUIVMULG2W57BTN3RWIMATTTD3EXRUC4B2QOI7I6TYUJQ7NZ",
+      "delta": 40,
+      "request": "1da1e69f6e9d2a617aa198fb29cb5df967183599c51503ee7972b02f452664d6",
+      "args": [
+        "c7d796e7cb79c51bcf15f8b345096c2d9a33a0387d542b002b7a1ee177506b98",
+        "1da1e69f6e9d2a617aa198fb29cb5df967183599c51503ee7972b02f452664d6",
+        "400000000",
+        1
+      ],
+      "ledger": 6484540,
+      "at": "2026-12-28T08:26:01Z",
+      "fee": "458099"
+    },
+    {
+      "hash": "eb781c62780cbe30238ecd56c8000bd69d2226188a2165a333324f69ec350a43",
+      "method": "refund",
+      "order": "bd1eea816c07f6a6dbc9a3bcd1bc0a110af6ee4f6c4bc7a34b09b9cf4a31233c",
+      "payer": "GCT7YTJBIBQPV5WKKIKXCTIGT6JF4LUTGDSEAPOKMUJSCTC33FCGPZIY",
+      "delta": 60,
+      "request": "583a6c799789a370ab497409a3c5713111db732093e2d9b92e55d63ae8d08bf2",
+      "args": [
+        "bd1eea816c07f6a6dbc9a3bcd1bc0a110af6ee4f6c4bc7a34b09b9cf4a31233c",
+        "583a6c799789a370ab497409a3c5713111db732093e2d9b92e55d63ae8d08bf2",
+        "600000000",
+        1
+      ],
+      "ledger": 6484541,
+      "at": "2026-12-28T08:26:06Z",
+      "fee": "458099"
+    },
+    {
+      "hash": "2b67eac53eee4750aaf4bb96bea680612c2616a7b6671ee6e91a79dce43e3490",
+      "method": "refund",
+      "order": "30e95c4e284ec8d725d602c5f2c747f59e5a161f658f8bdc61ad67629514393c",
+      "payer": "GB72TI6OFE7SNR2PIHFPRFHSXK4BVGUCNTOVKQAPCWQ37VYXNYNIYTT6",
+      "delta": 40,
+      "request": "c4d59b13c957daab6c544150638e52fad64638c6e5c4826f0aede434e8689d7e",
+      "args": [
+        "30e95c4e284ec8d725d602c5f2c747f59e5a161f658f8bdc61ad67629514393c",
+        "c4d59b13c957daab6c544150638e52fad64638c6e5c4826f0aede434e8689d7e",
+        "400000000",
+        1
+      ],
+      "ledger": 6484543,
+      "at": "2026-12-28T08:26:16Z",
+      "fee": "458099"
+    },
+    {
+      "hash": "c622947951a33bce740a61641ee4bbeae12b7dbbba78b9aef983aa9ed49a0462",
+      "method": "refund",
+      "order": "d7fac0195fc331f159ae2551ccb9081f942afea6f4027878f6047fdd0c59d984",
+      "payer": "GDTJPQ7QXXUWDMMYKAFMTZVCBQ2FE5NGFLSSLFVGFVZU7TG3NWSRMKDT",
+      "delta": 60,
+      "request": "3815a15d9bb761a9b69cabb0bfab2d9caefd339aaedcd4dae109c7a52a06aab3",
+      "args": [
+        "d7fac0195fc331f159ae2551ccb9081f942afea6f4027878f6047fdd0c59d984",
+        "3815a15d9bb761a9b69cabb0bfab2d9caefd339aaedcd4dae109c7a52a06aab3",
+        "600000000",
+        1
+      ],
+      "ledger": 6484544,
+      "at": "2026-12-28T08:26:21Z",
+      "fee": "458099"
+    },
+    {
+      "hash": "46c1b87795bf4a572ccdcfbb37e734b0540f05cef5c459be0c768d4f42cba2f0",
+      "method": "refund",
+      "order": "e5a15b3c27cd3ddc383c9ff8eaa9653cf77473636c9fd79c8307f447d127c127",
+      "payer": "GCNWHELROUDVQSZXQ26IJBKISIZFEB3O7K2CG6T5EA7CDKDUS43GL4FJ",
+      "delta": 40,
+      "request": "b4a70618c6e161d291cf5ecdb6cdecd49a6196b0d8538de9f452bcd712a0e900",
+      "args": [
+        "e5a15b3c27cd3ddc383c9ff8eaa9653cf77473636c9fd79c8307f447d127c127",
+        "b4a70618c6e161d291cf5ecdb6cdecd49a6196b0d8538de9f452bcd712a0e900",
+        "400000000",
+        1
+      ],
+      "ledger": 6484547,
+      "at": "2026-12-28T08:26:36Z",
+      "fee": "458099"
+    },
+    {
+      "hash": "df047da1e9e73b636eb0a5646019f53f88957e467f237e42b7eab8364cf48f5d",
+      "method": "refund",
+      "order": "ae90eb700895f52385facd0f4cb2a42d388bf2b8ff896940b8b774fb08a9b16a",
+      "payer": "GAMHADL2GGMKIKVQX7MPQNCRVA5TK7PWL3FXNY7NPXF4JWT2IXL7RZCO",
+      "delta": 60,
+      "request": "7bb4d03e6a939071c3ffb86721f2b3b72a61c82804db4b4aa3beb0918979bd73",
+      "args": [
+        "ae90eb700895f52385facd0f4cb2a42d388bf2b8ff896940b8b774fb08a9b16a",
+        "7bb4d03e6a939071c3ffb86721f2b3b72a61c82804db4b4aa3beb0918979bd73",
+        "600000000",
+        1
+      ],
+      "ledger": 6484548,
+      "at": "2026-12-28T08:26:41Z",
+      "fee": "458099"
+    },
+    {
+      "hash": "af5b470471054472249ed7eb476067d73d7e65c6d93ad8711840ab78adbb19d6",
+      "method": "refund",
+      "order": "b85839e1e8812e0c66605ec4cfb10fd18bd556df2891daa5d15827fa497aef34",
+      "payer": "GDG3HDS7AMC7DFQZMQK2YGFXMTAPFYLFYFJBQTURMCXHH7TL7QQPRO7R",
+      "delta": 40,
+      "request": "057155d81098544f1a67255e9d066424522646cba5630912a5c6b114f529ca43",
+      "args": [
+        "b85839e1e8812e0c66605ec4cfb10fd18bd556df2891daa5d15827fa497aef34",
+        "057155d81098544f1a67255e9d066424522646cba5630912a5c6b114f529ca43",
+        "400000000",
+        1
+      ],
+      "ledger": 6484549,
+      "at": "2026-12-28T08:26:46Z",
+      "fee": "458099"
+    }
+  ],
+  "replayRequest": "f11a9cc3fc3b9d5d78b6b9b30d7bda5607e265de5455281fd574ed617746be50",
+  "merchant": "GAIEDQZLQQLKZGASN2IZL6DNGNBEDABPHLG5TUTZN7SACSI3BOH3SIJR",
+  "metrics": {
+    "wallets": 10,
+    "transactions": 32,
+    "duplicates": 0,
+    "returned": 500,
+    "cancellationSeconds": 70,
+    "cancellationXLM": "0.4735572",
+    "totalXLM": "1.4599809"
+  }
+}

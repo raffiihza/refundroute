@@ -10,6 +10,9 @@
 //!   Refunds stay allowed during a hold because they can only reach the payer.
 //! - `release` pays the remainder to the merchant after `dispute_until`.
 //! - `expire` closes an order nobody paid before `pay_until`.
+//! - `open_ticket` indexes tickets by event. `cancel` permanently closes sales
+//!   and release for the event. `event_page` keeps reconciliation independent
+//!   of RPC log retention. A freeze adds up to seven days to a normal payout.
 //!
 //! Every mutation bumps `Order::version`; callers pass the version they
 //! displayed, so two approvals racing on the same state cannot both apply.
@@ -23,7 +26,7 @@
 
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, token::TokenClient,
-    Address, BytesN, Env, Executable,
+    Address, BytesN, Env, Executable, Symbol, Vec,
 };
 
 #[contracttype]
@@ -40,6 +43,7 @@ pub enum Phase {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Order {
+    pub event: Option<Symbol>,
     pub payer: Address,
     pub price: i128,
     pub paid: i128,
@@ -97,6 +101,7 @@ pub enum Error {
     DisputeDeadlineTooSoon = 12,
     HoldActive = 13,
     UnsupportedPayer = 14,
+    Cancelled = 15,
 }
 
 #[contracttype]
@@ -106,6 +111,35 @@ enum Key {
     Escrowed,
     Order(BytesN<32>),
     Receipt(BytesN<32>, BytesN<32>),
+    Count(Symbol),
+    Ticket(Symbol, u32),
+    Cancelled(Symbol),
+}
+
+#[contracttype]
+pub struct Page {
+    pub count: u32,
+    pub cancelled: bool,
+    pub tickets: Vec<(BytesN<32>, Order)>,
+}
+
+const GRACE: u64 = 7 * 86_400;
+
+fn cancelled(env: &Env, event: &Symbol) -> bool {
+    env.storage()
+        .persistent()
+        .has(&Key::Cancelled(event.clone()))
+}
+
+fn require_live(env: &Env, order: &Order) -> Result<(), Error> {
+    if order
+        .event
+        .as_ref()
+        .is_some_and(|event| cancelled(env, event))
+    {
+        return Err(Error::Cancelled);
+    }
+    Ok(())
 }
 
 #[contractevent]
@@ -203,6 +237,7 @@ impl RefundRoute {
             return Err(Error::DisputeDeadlineTooSoon);
         }
         let o = Order {
+            event: None,
             payer: payer.clone(),
             price,
             paid: 0,
@@ -227,6 +262,73 @@ impl RefundRoute {
         Ok(())
     }
 
+    pub fn open_ticket(
+        env: Env,
+        event: Symbol,
+        order: BytesN<32>,
+        payer: Address,
+        price: i128,
+        pay_until: u64,
+        dispute_until: u64,
+    ) -> Result<(), Error> {
+        if cancelled(&env, &event) {
+            return Err(Error::Cancelled);
+        }
+        Self::open(
+            env.clone(),
+            order.clone(),
+            payer,
+            price,
+            pay_until,
+            dispute_until,
+        )?;
+        let mut ticket = load(&env, &order)?;
+        ticket.event = Some(event.clone());
+        save(&env, &order, &ticket);
+        let store = env.storage().persistent();
+        let count_key = Key::Count(event.clone());
+        let count: u32 = store.get(&count_key).unwrap_or(0);
+        let ticket_key = Key::Ticket(event, count);
+        store.set(&ticket_key, &order);
+        store.set(&count_key, &(count + 1));
+        extend(&env, &ticket_key);
+        extend(&env, &count_key);
+        Ok(())
+    }
+
+    pub fn cancel(env: Env, event: Symbol, expected_count: u32) -> Result<(), Error> {
+        config(&env).merchant.require_auth();
+        let store = env.storage().persistent();
+        let count: u32 = store
+            .get(&Key::Count(event.clone()))
+            .ok_or(Error::NotFound)?;
+        if count != expected_count {
+            return Err(Error::WrongVersion);
+        }
+        let key = Key::Cancelled(event);
+        store.set(&key, &true);
+        extend(&env, &key);
+        Ok(())
+    }
+
+    pub fn event_page(env: Env, event: Symbol, offset: u32) -> Result<Page, Error> {
+        let store = env.storage().persistent();
+        let count: u32 = store.get(&Key::Count(event.clone())).unwrap_or(0);
+        let mut tickets = Vec::new(&env);
+        for index in offset..count.min(offset.saturating_add(20)) {
+            let id: BytesN<32> = store
+                .get(&Key::Ticket(event.clone(), index))
+                .ok_or(Error::NotFound)?;
+            let order = load(&env, &id)?;
+            tickets.push_back((id, order));
+        }
+        Ok(Page {
+            count,
+            cancelled: cancelled(&env, &event),
+            tickets,
+        })
+    }
+
     /// Payer locks exactly the price, once. The caller restates the terms it
     /// displayed; any mismatch with the stored order is rejected.
     pub fn pay(
@@ -238,6 +340,7 @@ impl RefundRoute {
     ) -> Result<(), Error> {
         let mut o = load(&env, &order)?;
         o.payer.require_auth();
+        require_live(&env, &o)?;
         if o.phase != Phase::Open {
             return Err(Error::WrongPhase);
         }
@@ -404,9 +507,11 @@ impl RefundRoute {
         if env.ledger().timestamp() <= o.dispute_until {
             return Err(Error::DisputeWindowActive);
         }
-        if o.hold {
+        require_live(&env, &o)?;
+        if o.hold && env.ledger().timestamp() <= o.dispute_until.saturating_add(GRACE) {
             return Err(Error::HoldActive);
         }
+        o.hold = false;
         let amount = o.remaining();
         o.released += amount;
         o.phase = Phase::Released;

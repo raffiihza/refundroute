@@ -41,6 +41,7 @@ export const CONTRACT_ERRORS = {
   12: ["DisputeDeadlineTooSoon", 422, "The dispute window must end after the pay window."],
   13: ["HoldActive", 422, "The buyer has frozen payout while a dispute is open."],
   14: ["UnsupportedPayer", 422, "Only a Stellar account the buyer controls (G…) can pay into escrow."],
+  15: ["Cancelled", 409, "This event was cancelled. Only refunds are available."],
 };
 
 /** Finds `Error(Contract, #n)` in RPC/simulation output. */

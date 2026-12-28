@@ -16,7 +16,7 @@
     <a class="brand" href="#home"><img width="44" height="42" src="/art/mark.svg" alt="">RefundRoute</a>
     <nav id="home-nav" aria-label="Main">
       <a href="#how">How it works</a>
-      <a href="#faq">FAQ</a>
+      <a href="/proof.html">Verify refunds</a>
       <a href="https://github.com/raffiihza/refundroute" target="_blank" rel="noopener">Source ↗</a>
       <a class="btn primary" href="#app">Open app <span aria-hidden="true">→</span></a>
     </nav>
@@ -34,11 +34,13 @@
       <div class="pitch">
         <span class="stellar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13a9 9 0 0 1 15-8M6 19a9 9 0 0 0 15-8M1 14 23 3M1 21 23 10"/></svg>Built on Stellar Testnet</span>
         <h1>Refunds that<br>fly <em>back home.</em></h1>
-        <p>Ticket refunds go only to the wallet that paid. Stellar escrow holds the funds, caps each refund, and lets buyers pause payouts.</p>
+        <p>Cancel an event and refund every eligible ticket to the wallet that paid. Stellar escrow caps each refund and keeps a receipt for every retry.</p>
         <div class="actions">
-          <a class="btn primary" href="#app">Open app <span aria-hidden="true">→</span></a>
-          <button class="btn" id="try-demo" type="button"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L16 10L5 17Z" fill="currentColor"/></svg>Run demo</button>
+          <button class="btn primary" id="try-live" type="button">Try live demo →</button>
+          <a class="btn" href="#app">Open app</a>
         </div>
+        <nav class="judge-links" aria-label="Explore RefundRoute"><a href="/proof.html#tour">30-second tour</a><a href="/proof.html">Verify results</a><a href="https://youtu.be/ZIz0qwyECIU">Video ↗</a><a href="https://github.com/raffiihza/refundroute">Source ↗</a></nav>
+        <button class="link" id="try-demo" type="button">Run the single-ticket demo instead</button>
       </div>
       <div class="sky"><img class="courier" src="/art/courier.svg" alt="A goose carrying a refund home to the buyer"></div>
     </div>
@@ -57,7 +59,8 @@
       <details><summary>Do I need a wallet or real money?</summary><p>No. The demo creates a Stellar test wallet in your browser and funds it with test XLM and TUSD7. The private key stays in this browser.</p></details>
       <details><summary>What happens in the demo?</summary><p>Pay 100 test tokens and watch 70 come back. The contract refuses a refund of 50 because only 30 remain. The seller refunds the last 30 and retries that request to show why you won’t be paid twice.</p></details>
       <details><summary>Can I pay from an exchange?</summary><p>Shared addresses may serve many customers. Choosing an exchange stops checkout before any funds move and opens a simulated case for review.</p></details>
-      <details><summary>What if the whole event is cancelled?</summary><p>In the merchant console, refund the remaining balance of every paid order in one run. If the run stops, resume it with the same request IDs.</p></details>
+      <details><summary>What if the whole event is cancelled?</summary><p>Cancellation permanently stops sales and payouts for that event. Refund remaining balances, resume interrupted runs and export a settlement CSV. Released funds cannot be recovered.</p></details>
+      <details><summary>How long can a buyer freeze payout?</summary><p>Until seven days after the dispute deadline, unless lifted earlier. After that, the merchant can release the remainder unless the event was cancelled. There is no arbitration.</p></details>
     </div>
   </section>
 </main>
@@ -77,7 +80,21 @@
       <p class="fine">Pay 100, refund 70, try 50, then refund 30. Retry the last request to see it pay only once.</p>
     </div>
   </section>
-  <div class="notice" id="config-error" role="alert" hidden></div>
+  <div class="notice" id="config-error" role="alert"><span id="config-message">Checking the Stellar deployment…</span> <a href="/proof.html">View recorded results</a> · <button class="link" onclick="location.reload()">Retry</button></div>
+  <div id="workspace" inert>
+  <section class="card" id="live-demo">
+    <div class="card-head"><h3>Cancel a two-buyer event</h3><button class="btn primary small" id="live-start" disabled>Try live demo →</button></div>
+    <p>Two temporary wallets pay 60 and 40. Refund 10, cancel, interrupt settlement and retry. Your wallet isn’t used.</p>
+    <div class="fine">Allow a few minutes on testnet. Keep this tab open or <a target="_blank" rel="noopener" href="/proof.html#tour">take the 30-second recorded tour ↗</a></div>
+    <label class="pause-option"><input type="checkbox" id="live-pause"> Pause after the first settlement to try closing this tab</label>
+    <p class="status" id="live-status" role="status"></p><div id="live-results"></div>
+  </section>
+  <div class="event-strip">
+    <form id="event-form"><label for="event-id">Event ID</label><input id="event-id" pattern="[A-Za-z0-9_]{1,32}" maxlength="32" required><button class="btn small" id="event-switch">Switch event</button></form>
+    <select hidden aria-label="Settlement token" id="asset-choice"></select>
+    <button hidden class="btn small" id="staff">Staff sign-in</button>
+    <a href="/proof.html">Verify refunds ↗</a>
+  </div>
   <nav class="shortcuts" aria-label="Jump to workspace section">
     <button data-jump="buyer-h">Buyer</button><button data-jump="merchant-h">Merchant</button><button data-jump="batch-card">Bulk refunds</button><button data-jump="activity-h">Activity</button>
   </nav>
@@ -109,6 +126,7 @@
         <div id="wallet-none">
           <p class="body">Get test XLM and 1,000 TUSD7 to pay and open disputes. Your private key stays in this browser.</p>
           <button class="btn primary" id="wallet-create" type="button">Create test wallet</button>
+          <button class="btn small" id="wallet-connect" type="button">Connect Varial / Freighter</button>
         </div>
         <div id="wallet-ready" hidden>
           <div class="balance"><strong id="wallet-token">—</strong> <span>TUSD7</span><span class="xlm" id="wallet-xlm"></span></div>
@@ -123,7 +141,8 @@
 
       <!-- checkout form -->
       <article class="card" id="checkout-card">
-        <div class="card-head"><h3>Buy a ticket</h3><span class="tag">Orbit Fest 2027</span></div>
+        <div class="card-head"><h3>Buy a ticket</h3><span class="tag" id="checkout-event"></span></div>
+        <p class="fine">A freeze delays payout until seven days after the dispute deadline, unless lifted sooner.</p>
         <form id="checkout-form" novalidate>
           <label class="field">
             <span>General admission · price</span>
@@ -169,6 +188,7 @@
         </div>
 
         <dl class="facts" id="buyer-terms"></dl>
+        <a class="receipt-link" hidden>View buyer receipt →</a>
 
         <div id="buyer-pay" hidden>
           <p class="fine" id="buyer-pay-note">Your wallet signs <code>pay</code> with exactly these terms. The browser decodes the transaction and refuses to sign if anything differs.</p>
@@ -215,6 +235,7 @@
             <div class="total"><dt>Left in escrow</dt><dd id="l-remaining"></dd></div>
           </dl>
           <p class="meta"><span id="l-version"></span> · <button class="link copyable" id="l-id" type="button" title="Copy order id"></button></p>
+          <a class="receipt-link" hidden>Share buyer receipt →</a>
         </div>
       </article>
 
@@ -267,10 +288,10 @@
 
   <section class="card batch" id="batch-card" aria-labelledby="batch-h">
     <div class="card-head">
-      <h3 id="batch-h">Event cancelled? Refund every buyer</h3>
-      <span class="tag">Merchant</span>
+      <h3 id="batch-h">Settle <span id="event-name"></span></h3>
+      <span class="tag" id="event-state"></span>
     </div>
-    <p class="body">Orbit Fest 2027 orders opened in the last two days. One run refunds what is left on each paid order to the account bound at checkout. Every refund keeps its request id, so an interrupted run can be resumed without paying anyone twice.</p>
+    <p class="body">Cancellation permanently stops ticket sales and payouts for this event. Only balances still in escrow can be refunded. You can resume after an interruption.</p>
     <dl class="impact" id="batch-impact"></dl>
     <div class="table-wrap">
       <table class="orders">
@@ -288,6 +309,7 @@
     <div class="batch-actions">
       <button class="btn primary" id="batch-run" type="button" disabled>Refund every buyer</button>
       <button class="btn ghost" id="batch-refresh" type="button">Refresh list</button>
+      <button class="btn ghost" id="export" type="button" disabled>Export CSV</button>
     </div>
     <p class="status" id="batch-status" role="status"></p>
   </section>
@@ -299,6 +321,7 @@
     </div>
     <ol class="timeline" id="timeline"><li class="empty">Nothing yet.</li></ol>
   </section>
+  </div>
 </main>
 
 <footer class="wrap foot">
