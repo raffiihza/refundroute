@@ -6,7 +6,7 @@ Stellar Hacks: Full Orbit submission · Stellar testnet · MIT licensed
 
 - **[Testnet app](https://refundroute.pages.dev)** · [30-second recorded tour](https://refundroute.pages.dev/proof.html#tour) · [Verify results](https://refundroute.pages.dev/proof.html). These routes require the event-aware build. For a local preview, use `scripts/demo.sh` and open `/proof.html#tour` or `/#app`.
 - **[Watch the animated demo on YouTube](https://youtu.be/ZIz0qwyECIU)** (82 seconds, English narration and subtitles). Follow one cancelled Orbit Fest ticket from checkout to a full refund.
-- **[Event-aware testnet escrow](https://stellar.expert/explorer/testnet/contract/CAIHMU56TNKQPS5FCDDH4L4KOE2GZBVTAK3IIWNUPCRNMN3SUPYYP5MW)** · [26-step contract run](evidence/testnet/e2e-20261228T080730Z.md) · [Browser settlement](evidence/testnet/cancellation.json) · [Proof manifest](app/public/proof.json)
+- **[Recorded proof escrow](https://stellar.expert/explorer/testnet/contract/CAIHMU56TNKQPS5FCDDH4L4KOE2GZBVTAK3IIWNUPCRNMN3SUPYYP5MW)** · [26-step contract run](evidence/testnet/e2e-20261228T080730Z.md) · [Browser settlement](evidence/testnet/cancellation.json) · [Proof manifest](app/public/proof.json)
 
 ## For judges
 
@@ -173,7 +173,9 @@ node app/test/concurrent.mjs http://localhost:8787  # opt-in: four fresh wallets
 scripts/e2e.sh                        # the test plan against your testnet deployment (~4 min), writes evidence/testnet/
 ```
 
-**Migration:** run `scripts/setup-testnet.sh --redeploy` from the project root before deploying this version over an older checkout. Keep the old contract accessible for outstanding tickets. Configure matching IDs and keys together; copying files does not migrate contract state. Deploy the web app from `app/`, either way:
+**Existing `refundroute.pages.dev` deployment:** the [replacement testnet escrow](https://stellar.expert/explorer/testnet/tx/0c45ced8fb00d0d3015446d46363c832b07abcc475bf5c4cc0dd3f1c10d9c081) uses the original Pages merchant and TUSD7 token. When deploying the event-aware app, change only the Pages `CONTRACT_ID` binding to `CA3A3AFXTC7B53Y7IZJMDP25VQMSFU7UWSSTQFLQI3PFDMGJQWCK3VGS`. Preserve the existing keys and token settings. Keep the old escrow and its compatible app available for outstanding tickets; orders do not migrate. Recorded receipts and benchmark data remain tied to the separate proof escrow.
+
+**Other deployments:** to replace a pre-event contract, run `scripts/setup-testnet.sh --redeploy` from the project root using your own identities. Configure matching IDs and keys together. Deploy the web app from `app/`, either way:
 
 - **Cloudflare Workers:** set `[vars]` in [`app/wrangler.toml`](app/wrangler.toml), then run `npx wrangler secret put MERCHANT_SECRET`, `npx wrangler secret put ISSUER_SECRET` and `npm run deploy`.
 - **Cloudflare Pages** (an existing `refundroute` project): run `npm run deploy:pages`. It bundles the worker into `public/_worker.js` (Pages advanced mode). Set the variables from the configuration table with `npx wrangler pages secret put <NAME> --project-name refundroute`.
