@@ -36,11 +36,11 @@
         <h1>Refunds that<br>fly <em>back home.</em></h1>
         <p>Cancel an event and refund every eligible ticket to the wallet that paid. Stellar escrow caps each refund and keeps a receipt for every retry.</p>
         <div class="actions">
-          <button class="btn primary" id="try-live" type="button">Try live demo →</button>
+          <button class="btn primary" id="try-live" type="button">Run event demo →</button>
           <a class="btn" href="#app">Open app</a>
         </div>
         <nav class="judge-links" aria-label="Explore RefundRoute"><a href="/proof.html#tour">30-second tour</a><a href="/proof.html">Verify results</a><a href="https://youtu.be/ZIz0qwyECIU">Video ↗</a><a href="https://github.com/raffiihza/refundroute">Source ↗</a></nav>
-        <button class="link" id="try-demo" type="button">Run the single-ticket demo instead</button>
+        <button class="link" id="try-demo" type="button">Try the single-ticket refund demo instead</button>
       </div>
       <div class="sky"><img class="courier" src="/art/courier.svg" alt="A goose carrying a refund home to the buyer"></div>
     </div>
@@ -57,7 +57,7 @@
     <h2>Questions?</h2>
     <div>
       <details><summary>Do I need a wallet or real money?</summary><p>No. The demo creates a Stellar test wallet in your browser and funds it with test XLM and TUSD7. The private key stays in this browser.</p></details>
-      <details><summary>What happens in the demo?</summary><p>Pay 100 test tokens and watch 70 come back. The contract refuses a refund of 50 because only 30 remain. The seller refunds the last 30 and retries that request to show why you won’t be paid twice.</p></details>
+      <details><summary>What happens in each demo?</summary><p>Event cancellation returns 60 and 40 test tokens to two different buyers. Single-ticket refund shows why a request for 50 fails after 70 of 100 has been returned. Both retry a refund to show that it only pays once.</p></details>
       <details><summary>Can I pay from an exchange?</summary><p>Shared addresses may serve many customers. Choosing an exchange stops checkout before any funds move and opens a simulated case for review.</p></details>
       <details><summary>What if the whole event is cancelled?</summary><p>Cancellation permanently stops sales and payouts for that event. Refund remaining balances, resume interrupted runs and export a settlement CSV. Released funds cannot be recovered.</p></details>
       <details><summary>How long can a buyer freeze payout?</summary><p>Until seven days after the dispute deadline, unless lifted earlier. After that, the merchant can release the remainder unless the event was cancelled. There is no arbitration.</p></details>
@@ -70,25 +70,25 @@
     <img class="courier" src="/art/courier.svg" alt="">
     <div>
       <h1 id="playground-title" tabindex="-1">Refund playground</h1>
-      <p class="lead">Try both sides of a ticket refund with test tokens, or run the guided demo.</p>
+      <p class="lead">Choose a guided demo or try the buyer and merchant tools yourself.</p>
     </div>
-    <div class="intro-actions">
-      <button class="btn primary" id="demo-start" type="button">
-        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/></svg>
-        Run the 70 / 50 / 30 demo
-      </button>
-      <p class="fine">Pay 100, refund 70, try 50, then refund 30. Retry the last request to see it pay only once.</p>
-    </div>
+    <a class="btn" href="/proof.html#tour">Watch the 30-second tour →</a>
   </section>
   <div class="notice" id="config-error" role="alert"><span id="config-message">Checking the Stellar deployment…</span> <a href="/proof.html">View recorded results</a> · <button class="link" onclick="location.reload()">Retry</button></div>
   <div id="workspace" inert>
-  <section class="card" id="live-demo">
-    <div class="card-head"><h3>Cancel a two-buyer event</h3><button class="btn primary small" id="live-start" disabled>Try live demo →</button></div>
-    <p>Two temporary wallets pay 60 and 40. Refund 10, cancel, interrupt settlement and retry. Your wallet isn’t used.</p>
-    <div class="fine">Allow a few minutes on testnet. Keep this tab open or <a target="_blank" rel="noopener" href="/proof.html#tour">take the 30-second recorded tour ↗</a></div>
-    <label class="pause-option"><input type="checkbox" id="live-pause"> Pause after the first settlement to try closing this tab</label>
-    <p class="status" id="live-status" role="status"></p><div id="live-results"></div>
-  </section>
+  <div class="demo-choices">
+    <section class="card">
+      <div class="card-head"><h3>Event cancellation</h3><span class="tag ok">2 buyers</span></div>
+      <p>Two temporary wallets pay 60 and 40. Return 10 early, cancel the event and refund the rest without paying twice.</p>
+      <label class="pause-option"><input type="checkbox" id="live-pause"> Pause after buyer 1 is refunded to try reopening the tab</label>
+      <button class="btn primary" id="live-start" disabled>Run event demo →</button>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>Single-ticket refund</h3><span class="tag">1 buyer</span></div>
+      <p>Pay 100 with your test wallet. Refund 70, see why 50 is refused, then return the last 30 and retry.</p>
+      <button class="btn" id="demo-start" disabled>Run 70 / 50 / 30 demo →</button>
+    </section>
+  </div>
   <div class="event-strip">
     <form id="event-form"><label for="event-id">Event ID</label><input id="event-id" pattern="[A-Za-z0-9_]{1,32}" maxlength="32" required><button class="btn small" id="event-switch">Switch event</button></form>
     <select hidden aria-label="Settlement token" id="asset-choice"></select>
@@ -100,7 +100,7 @@
   </nav>
 
   <div class="demo-bar" id="demo-bar" hidden>
-    <div class="demo-progress"><i id="demo-progress"></i><img src="/art/mark.svg" width="34" height="32" alt=""></div>
+    <div class="demo-progress" role="progressbar" aria-label="Demo progress"><i id="demo-progress"></i><img src="/art/mark.svg" width="34" height="32" alt=""></div>
     <span class="demo-step" id="demo-step"></span>
     <div class="demo-text">
       <span id="demo-text" role="status"></span>
@@ -112,6 +112,17 @@
       <button class="btn ghost small" id="demo-stop" type="button">Stop</button>
     </div>
   </div>
+
+  <section id="live-demo" class="card" hidden aria-labelledby="guide-title">
+    <div class="card-head"><h3 id="guide-title"></h3><span id="guide-state" class="tag"></span></div>
+    <dl class="guide-totals">
+      <div><dt>Paid in</dt><dd id="guide-paid"></dd></div>
+      <div><dt>Refunded</dt><dd id="guide-returned"></dd></div>
+      <div><dt>In escrow</dt><dd id="guide-left"></dd></div>
+    </dl>
+    <div id="live-results"></div>
+    <p class="status" id="live-status" role="status"></p>
+  </section>
 
   <div class="lanes">
     <!-- BUYER -->
@@ -314,10 +325,10 @@
     <p class="status" id="batch-status" role="status"></p>
   </section>
 
-  <section class="card activity" aria-labelledby="activity-h">
+  <section class="card activity" id="activity" aria-labelledby="activity-h">
     <div class="card-head">
       <h3 id="activity-h">Activity</h3>
-      <span class="lane-sub">on-chain events and every attempt the contract refused</span>
+      <span class="lane-sub" id="activity-caption">On-chain events and local attempts</span>
     </div>
     <ol class="timeline" id="timeline"><li class="empty">Nothing yet.</li></ol>
   </section>

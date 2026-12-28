@@ -1,7 +1,8 @@
 // Escrow adapter for the worker: reads contract state, prepares calls for the
 // buyer's wallet to sign, signs merchant calls with the demo merchant key,
 // and submits/tracks transactions over Stellar RPC. eventPage reads a stable
-// index. readiness checks the deployment. withSigner queues each shared signer
+// index. readiness checks the deployment. simulate retries a busy preflight
+// queue before submission. withSigner queues each shared signer
 // within a Worker isolate; separate isolates still contend on Stellar sequences.
 
 import { Api, Server, assembleTransaction } from "@stellar/stellar-sdk/rpc";
@@ -29,6 +30,17 @@ const MERCHANT_ATTEMPTS = 5;
 const LEDGER_MS = 3000;
 const queues = new Map();
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export async function simulate(rpc, transaction, wait = delay) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await rpc.simulateTransaction(transaction);
+    } catch (error) {
+      if (error.code !== -32004 || !/preflight queue full/i.test(error.message) || attempt >= 3) throw error;
+      await wait(500 * 2 ** attempt + Math.random() * 250);
+    }
+  }
+}
 
 export async function withSigner(address, action) {
   const queue = queues.get(address) ?? [];
@@ -108,7 +120,7 @@ export function escrow(env) {
       .addOperation(contract.call(method, ...args))
       .setTimeout(TX_TIMEOUT)
       .build();
-    const sim = await rpc.simulateTransaction(tx);
+    const sim = await simulate(rpc, tx);
     if (Api.isSimulationError(sim)) throw rejection(sim.error);
     return { tx: assembleTransaction(tx, sim).build(), result: sim.result?.retval };
   }

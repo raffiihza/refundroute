@@ -1,6 +1,6 @@
 // RefundRoute UI: buyer lane (browser wallet signs pay / freeze), merchant
 // console (server signs open / refund / release), activity timeline merged
-// from on-chain events and local attempts, and the guided 70/50/30 demo.
+// from on-chain events and local attempts, and guided ticket and event demos.
 
 import { ApiError, api, assetRoute, settle, setStaffKey } from "./api.js";
 import * as batch from "./batch.js";
@@ -39,9 +39,10 @@ const left = (ts) => {
   return s >= 60 ? `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s` : `${s}s`;
 };
 
-/* ---------- activity log (local attempts, per order) ---------- */
+/* ---------- activity log (local attempts, per order or demo event) ---------- */
 
 const logOf = (id) => store.get(`log.${id}`, []);
+const eventLog = () => `event.${state.config.contract}.${batch.selectedEvent()}`;
 function log(id, entry) {
   const items = logOf(id);
   const at = Date.now();
@@ -62,6 +63,7 @@ function updateLog(orderId, itemId, patch) {
 /** Runs `fn` as the single in-flight action; errors land in `statusEl`. */
 async function run(name, statusEl, fn) {
   if (state.busy) return false;
+  if (state.demo?.done) closeDemo();
   state.busy = name;
   setStatus(statusEl, "");
   render();
@@ -126,6 +128,7 @@ async function openOrder({ price, payMinutes, disputeMinutes }) {
   const r = await api("orders", { event: batch.selectedEvent(), payer: me(), price: String(price), pay_minutes: payMinutes, dispute_minutes: disputeMinutes });
   state.order = { id: r.id, payer: me(), phase: "Opening" };
   state.events = [];
+  if (state.demo?.walletReady) log(r.id, state.demo.walletReady);
   if (!$("app").hidden) history.replaceState(null, "", `#order=${r.id}`);
   await track(r.hash, `Order opened for ${amount(price)}`, `Bound to ${short(me())} before any money moved`);
   setStatus($("checkout-status"), "");
@@ -230,6 +233,7 @@ async function loadOrder(id) {
 }
 
 function selectOrder(id) {
+  if (state.demo?.done) closeDemo();
   setStatus($("lookup-status"), "");
   if (state.order?.id === id) return loadOrder(id);
   state.order = { id, phase: "Loading" };
@@ -240,6 +244,7 @@ function selectOrder(id) {
 }
 
 function newOrder() {
+  if (state.demo?.done) closeDemo();
   state.order = null;
   state.pay = null;
   state.lastRefund = null;
@@ -262,7 +267,7 @@ function scheduleNextStep(demo) {
     countdown.textContent = "Paused";
     return;
   }
-  const deadline = performance.now() + 6000;
+  const deadline = performance.now() + (demo.event ? 2000 : 6000);
   const action = demo.step === demo.total ? "Auto finish" : "Auto next";
   function tick() {
     const remaining = deadline - performance.now();
@@ -288,40 +293,117 @@ function showDemoResult(demo, text) {
   });
 }
 
-async function runCancellation() {
-  const event = `live_${crypto.randomUUID().slice(0, 8)}`;
-  const status = $("live-status");
-  const results = $("live-results");
-  const checkpoint = $("live-pause").checked ? batch.savePlan : null;
-  results.replaceChildren();
-  $("demo-bar").hidden = true;
+function startGuide(total, event) {
   newOrder();
-  await run("cancellation", status, async () => {
-    batch.selectEvent(event);
-    reveal("live-demo");
-    const result = await journey(state.config, event, (message, step) => {
-      setStatus(status, message + "…");
-      if (!step) return;
+  const demo = { event, step: 1, total, buyers: [], text: "Preparing test wallets…" };
+  state.demo = demo;
+  $("demo-bar").hidden = $("live-demo").hidden = false;
+  $("guide-title").textContent = event ? "Event cancellation" : "Single-ticket refund";
+  setStatus($("live-status"), "");
+  if (event) $("live-demo").after($("activity"));
+  renderDemo();
+  return demo;
+}
+
+function closeDemo() {
+  state.demo = null;
+  $("demo-bar").hidden = $("live-demo").hidden = true;
+  $("workspace").append($("activity"));
+  renderTimeline();
+}
+
+function renderSummary(demo) {
+  const buyers = demo.event ? demo.buyers : state.order?.price ? [{
+    order: state.order.id, paid: Number(state.order.paid) / 1e7, returned: Number(state.order.refunded) / 1e7,
+  }] : [];
+  const paid = buyers.reduce((sum, buyer) => sum + buyer.paid, 0);
+  const returned = buyers.reduce((sum, buyer) => sum + buyer.returned, 0);
+  $("guide-paid").textContent = paid;
+  $("guide-returned").textContent = returned;
+  $("guide-left").textContent = paid - returned;
+  const phase = demo.stopped ? "Stopped" : demo.checkpoint ? "Checkpoint" : demo.done ? "Complete" : demo.cancelled ? "Cancelled" : "Testnet";
+  $("guide-state").textContent = `${state.config.asset.code} · ${phase}`;
+  $("guide-state").className = `tag ${demo.stopped || demo.checkpoint ? "warn" : demo.done ? "ok" : ""}`;
+  $("live-results").replaceChildren(...buyers.map((buyer, index) => {
+    const row = document.createElement("div");
+    const label = document.createElement("strong");
+    label.textContent = demo.event ? `Buyer ${index + 1}` : "Your ticket";
+    const detail = document.createElement("span");
+    detail.textContent = buyer.paid ? `${buyer.paid} paid · ${buyer.returned} refunded · ${buyer.paid - buyer.returned} left` : buyer.order ? "Ticket opened" : "Wallet funded";
+    row.append(label, detail);
+    if (buyer.order) {
       const link = document.createElement("a");
-      link.href = `https://stellar.expert/explorer/testnet/tx/${step.hash}`;
+      link.href = receiptURL(buyer.order, state.config.asset.code);
+      link.textContent = "Buyer receipt ↗";
+      link.setAttribute("aria-label", `${label.textContent} receipt`);
       link.target = "_blank";
       link.rel = "noopener";
-      const action = { open_ticket: "Ticket", pay: "Paid", refund: "Refund", cancel: "Cancelled" }[step.method];
-      link.textContent = `${action}${step.delta ? ` ${Math.abs(step.delta)}` : ""} ↗`;
-      results.append(link);
+      row.append(link);
+    }
+    return row;
+  }));
+}
+
+function recordMilestone(demo, step) {
+  if (step.method === "fund") demo.buyers.push({ payer: step.payer, paid: 0, returned: 0 });
+  const index = demo.buyers.findIndex(buyer => buyer.payer === step.payer);
+  const buyer = demo.buyers[index];
+  const label = `Buyer ${index + 1}`;
+  const token = state.config.asset.code;
+  switch (step.method) {
+    case "fund": return [`${label} · wallet funded`, `Temporary test wallet ${short(step.payer)}`];
+    case "open_ticket":
+      buyer.order = step.order;
+      return [`${label} · ticket opened`, `Refunds can only go to ${short(step.payer)}.`];
+    case "pay":
+      buyer.paid = -step.delta;
+      return [`${label} paid ${buyer.paid} ${token}`, "The contract holds this payment in escrow."];
+    case "cancel":
+      demo.cancelled = true;
+      return ["Event cancelled", "New sales and merchant payouts are locked."];
+    case "refund":
+      buyer.returned += step.delta;
+      return [`${label} received ${step.delta} ${token}`, `${buyer.paid - buyer.returned} ${token} left on this ticket.`];
+    case "replay": return ["Buyer 1 · safe retry", "Stored receipt returned. No second transfer."];
+  }
+}
+
+async function runCancellation() {
+  const event = `live_${crypto.randomUUID().slice(0, 8)}`;
+  const checkpoint = $("live-pause").checked ? batch.savePlan : null;
+  const demo = startGuide(checkpoint ? 9 : 12, event);
+  const status = $("live-status");
+  batch.selectEvent(event);
+  reveal("live-demo");
+  const success = await run("cancellation", status, async () => {
+    const result = await journey(state.config, event, async (message, step) => {
+      if (step) {
+        const [title, detail] = recordMilestone(demo, step);
+        log(eventLog(), { title, detail, kind: step.method === "replay" ? "info" : "ok", hash: step.hash });
+        if (demo.step === demo.total && checkpoint) return;
+        if (!demo.stopped) await showDemoResult(demo, `${title}. ${detail}`);
+        if (!demo.stopped) demo.step++;
+      } else {
+        demo.text = message;
+        renderDemo();
+      }
+      if (demo.stopped) throw new Error("Demo stopped. Review any outstanding tickets in Bulk refunds.");
     }, { checkpoint });
-    if (result.paused) {
-      setStatus(status, "Checkpoint saved. Close this tab, reopen the app in this browser, then choose Bulk refunds → Resume run. 40 remains for buyer 2.", "ok");
-      return;
-    }
-    setStatus(status, "Both wallets restored · 100 returned, 0 remaining. Retry returned a stored receipt.", "ok");
-    for (const [index, buyer] of result.buyers.entries()) {
-      const link = document.createElement("a");
-      link.href = receiptURL(buyer.order, result.asset);
-      link.textContent = `Buyer ${index + 1} receipt →`;
-      results.append(link);
-    }
+    demo.checkpoint = result.paused;
+    demo.text = result.paused ? "Checkpoint saved. 40 remains for buyer 2." : "Both wallets restored. The retry moved no extra funds.";
+    const detail = result.paused ? "Checkpoint saved. Reopen this app in the same browser and choose Bulk refunds → Resume run." : "Both wallets restored · 100 returned, 0 in escrow. Open either receipt to verify the transfers.";
+    setStatus(status, detail, "ok");
+    log(eventLog(), { title: result.paused ? "Checkpoint saved" : "Both tickets reconciled", detail, kind: result.paused ? "info" : "ok" });
   });
+  if (!success) {
+    const title = demo.stopped ? "Demo stopped" : "Demo interrupted";
+    log(eventLog(), { title, detail: status.textContent, kind: demo.stopped ? "warn" : "bad" });
+    demo.text = demo.stopped ? "No further steps will run." : "See Activity for details.";
+    if (demo.stopped) setStatus(status, "Review outstanding tickets in Bulk refunds.");
+    demo.stopped = true;
+  }
+  demo.done = true;
+  renderDemo();
   await batch.load();
 }
 
@@ -343,6 +425,7 @@ async function runDemo() {
     ["Preparing your test wallet…", "Your wallet is ready. You’ll use test tokens to buy a ticket.", "wallet-card", async () => {
       if (!state.kp) state.kp = wallet.create();
       if (!state.balances?.token || BigInt(state.balances.token) < toUnits("100")) await fundWallet();
+      demo.walletReady = { at: Date.now(), title: "Test wallet ready", detail: `Buyer ${short(me())}`, kind: "ok" };
     }],
     ["Opening a 100 TUSD7 order…", "The order is tied to your wallet. Refunds can’t go anywhere else.", "checkout-card", () => openOrder({ price: toUnits("100"), payMinutes: 2, disputeMinutes: 3 })],
     ["Checking the terms and signing your payment…", "You paid 100 TUSD7. Escrow holds it until a refund or payout.", "buyer-order-card", async () => { await sleep(1200); await pay(); }],
@@ -357,10 +440,7 @@ async function runDemo() {
       await refund(state.lastRefund.amount, state.lastRefund);
     }],
   ];
-  const demo = { step: 0, total: steps.length, stopped: false, paused: false };
-  state.demo = demo;
-  newOrder();
-  $("demo-bar").hidden = false;
+  const demo = startGuide(steps.length);
   try {
     for (const [index, [text, result, card, runStep]] of steps.entries()) {
       if (demo.stopped) break;
@@ -382,7 +462,10 @@ async function runDemo() {
     demo.done = true;
     renderDemo();
     render();
-    if (!demo.stopped) reveal("timeline");
+    if (!demo.stopped) {
+      $("live-demo").after($("activity"));
+      reveal("live-demo");
+    }
   }
 }
 
@@ -427,9 +510,12 @@ const receiptURL = (order, asset) => `/receipt.html?${new URLSearchParams({ orde
 
 function renderDemo() {
   const d = state.demo;
-  $("demo-step").textContent = d.done ? "Demo" : `Step ${d.step} of ${d.total}`;
+  renderSummary(d);
+  $("demo-step").textContent = d.done ? (d.stopped ? "Stopped" : d.checkpoint ? "Saved" : "Complete") : `Step ${d.step} of ${d.total}`;
   $("demo-text").textContent = assetText(d.text);
   $("demo-progress").style.width = `${(d.step / d.total) * 100}%`;
+  $("demo-progress").parentElement.setAttribute("aria-valuenow", Math.round(d.step / d.total * 100));
+  if (!d.advance) $("demo-countdown").textContent = d.paused && !d.done && !d.stopped ? "Pausing after this step…" : "";
   $("demo-pause").hidden = $("demo-next").hidden = d.done || d.stopped;
   $("demo-pause").textContent = d.paused ? "Resume" : "Pause";
   $("demo-next").disabled = !d.advance;
@@ -696,6 +782,11 @@ function describe(e) {
 
 function renderTimeline() {
   const o = state.order;
+  const event = batch.selectedEvent();
+  const entries = !o && event ? logOf(eventLog()) : [];
+  const showingEvent = !o && (state.demo?.event || entries.length);
+  $("activity-caption").textContent = showingEvent ? `Event ${event}` : "On-chain events and local attempts";
+  if (showingEvent) return renderRows(entries.reverse());
   const el = $("timeline");
   if (!o) { el.innerHTML = '<li class="empty">Nothing yet. Open an order or run the demo.</li>'; return; }
   const onChain = new Set(state.events.map((e) => e.tx));
@@ -706,6 +797,11 @@ function renderTimeline() {
     }),
     ...logOf(o.id).filter((e) => !(e.hash && onChain.has(e.hash))),
   ].sort((a, b) => b.at - a.at);
+  renderRows(rows);
+}
+
+function renderRows(rows) {
+  const el = $("timeline");
   if (!rows.length) { el.innerHTML = '<li class="empty">Waiting for the first ledger entry…</li>'; return; }
   el.innerHTML = rows.map((r) => `
     <li>
@@ -842,7 +938,7 @@ function bind() {
   };
   $("demo-next").onclick = () => state.demo.advance?.();
   $("demo-stop").onclick = () => {
-    if (state.demo?.done) { $("demo-bar").hidden = true; state.demo = null; return; }
+    if (state.demo?.done) return closeDemo();
     if (!state.demo) return;
     state.demo.stopped = true;
     state.demo.text = "Stopping after this step…";
@@ -935,9 +1031,16 @@ async function connect() {
 batch.init({
   reset: newOrder,
   busy: () => state.busy,
-  setBusy: (name) => { state.busy = name; render(); },
+  setBusy: (name) => {
+    if (name && state.demo?.done) closeDemo();
+    state.busy = name;
+    render();
+  },
   open: (id) => { location.hash = `order=${id}`; reveal("ledger-card"); },
-  log,
+  log: (order, entry) => {
+    log(order, entry);
+    if (logOf(eventLog()).length) log(eventLog(), { ...entry, detail: `Ticket ${short(order)} · ${entry.detail}` });
+  },
   changed: () => state.order?.id && loadOrder(state.order.id),
 });
 bind();

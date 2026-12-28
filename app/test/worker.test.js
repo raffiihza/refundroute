@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Keypair } from "@stellar/stellar-sdk/base";
 import worker from "../src/worker.js";
-import { validateDeployment, withSigner } from "../src/escrow.js";
+import { simulate, validateDeployment, withSigner } from "../src/escrow.js";
 
 const env = {
   CONTRACT_ID: "CABMCMJTBHMV2P2YDFI6NVR3XGQJSKVRNHBM6EV33KHJZEPRD4QAUNIK",
@@ -14,6 +14,24 @@ const env = {
   ASSETS: { fetch: () => new Response("asset") },
 };
 const ORDER = "ab".repeat(32);
+
+test("only full preflight queues retry, with bounded backoff before submission", async () => {
+  const full = { code: -32004, message: "preflight queue full; retry later" };
+  const delays = [];
+  const wait = ms => delays.push(ms);
+  const rpc = { simulateTransaction: async transaction => {
+    if (delays.length < 2) throw full;
+    return transaction;
+  } };
+  assert.equal(await simulate(rpc, "test", wait), "test");
+  assert.equal(delays.length, 2);
+  assert.ok(delays[0] < delays[1]);
+  delays.length = 0;
+  await assert.rejects(simulate({ simulateTransaction: async () => { throw full; } }, "test", wait), full);
+  assert.equal(delays.length, 3);
+  await assert.rejects(simulate({ simulateTransaction: async () => { throw new Error("offline"); } }, "test", wait), /offline/);
+  assert.equal(delays.length, 3);
+});
 
 test("shared signer runs in order, releases on failure and never blocks another account", async () => {
   const gate = Promise.withResolvers();

@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { extname, join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
 import { chromium } from "playwright";
+import { Account, Asset, Operation, TransactionBuilder } from "@stellar/stellar-sdk/base";
 
 const PUBLIC = new URL("../../public/", import.meta.url).pathname;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".map": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
@@ -118,6 +119,41 @@ test("Run demo starts the guided flow, and shows funding errors in the app", asy
   assert.ok(requests.some(({ key }) => key.startsWith("POST wallets/") && key.endsWith("/fund")));
   await page.click("#demo-stop");
   assert.ok(await page.isHidden("#demo-bar"));
+});
+
+test("the primary event guide pauses between steps and retains Activity after closing", async () => {
+  await open(orderApi, "");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.clock.install();
+  await page.route("**/api/wallets/*/fund", route => {
+    const request = route.request();
+    if (request.postDataJSON().signed) return route.fulfill({ json: { wallet: { token: "10000000000" } } });
+    const account = new Account(request.url().split("/").at(-2), "0");
+    const asset = new Asset(config.asset.code, config.asset.issuer);
+    const tx = new TransactionBuilder(account, { fee: "100", networkPassphrase: config.passphrase })
+      .addOperation(Operation.changeTrust({ asset })).setTimeout(60).build();
+    return route.fulfill({ json: { sign: tx.toXDR() } });
+  });
+  await page.click("#try-live");
+  await page.waitForSelector("#demo-next:enabled");
+  await page.click("#demo-pause");
+  await page.clock.fastForward(10000);
+  assert.equal(await page.textContent("#demo-step"), "Step 1 of 12");
+  assert.equal(await page.textContent("#demo-countdown"), "Paused");
+  assert.ok(await page.isVisible(".demo-progress img"));
+  assert.match(await page.textContent("#timeline"), /Buyer 1 · wallet funded/);
+  assert.equal(await page.textContent("#guide-paid"), "0");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.click("#demo-stop");
+  await page.click('#demo-stop:has-text("Close")');
+  assert.ok(await page.isHidden("#live-demo"));
+  assert.ok(!requests.some(request => request.key === "POST orders"));
+  await page.reload();
+  await page.waitForSelector("#timeline >> text=Demo stopped");
+  assert.match(await page.textContent("#timeline"), /Buyer 1 · wallet funded/);
+  await page.fill("#event-id", "other_event");
+  await page.click("#event-switch");
+  assert.doesNotMatch(await page.textContent("#timeline"), /wallet funded/);
 });
 
 test("demo results stay readable, can pause, and advance only once", async () => {

@@ -14,14 +14,9 @@
 .pitch p { color: var(--ink-2); font-size: clamp(17px, 1.42vw, 20px); line-height: 1.55; max-width: 485px; margin: 0; }
 .actions { display: flex; gap: 14px; margin-top: 32px; }
 .actions .btn { padding: 16px 28px; font-size: 17px; gap: 12px; }
-.judge-links, #live-results { display:flex; flex-wrap:wrap; gap:8px 18px; margin:18px 0 8px; font-size:14px; font-weight:650; }
+.judge-links { display:flex; flex-wrap:wrap; gap:8px 18px; margin:18px 0 8px; font-size:14px; font-weight:650; }
 .judge-links a, .receipt-link { text-underline-offset:4px; }
 .receipt-link { display:inline-block; margin:8px 0; font-weight:650; }
-#live-demo .card-head { flex-wrap:wrap; }
-#live-demo p { margin:6px 0; }
-.pause-option { display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; font-weight:600; padding:10px 0 0; }
-.pause-option input { flex:none; width:18px; height:18px; margin:0; accent-color:var(--brand); }
-#live-results:empty { display:none; }
 .sky { position: absolute; width: 59%; right: -5%; top: 6%; aspect-ratio: 800/520; background: url('/art/sky.svg') center / contain no-repeat; }
 .sky img { position: absolute; width: 65%; left: 23%; top: 9%; }
 .courier { animation: glide 3.3s ease-in-out infinite alternate; }

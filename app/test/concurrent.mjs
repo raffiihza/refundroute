@@ -17,6 +17,13 @@ async function demo(pause) {
     await page.waitForSelector("#live-status.ok, #live-status.bad", { timeout: 300000 });
     const event = await page.inputValue("#event-id");
     assert.match(await page.textContent("#live-status"), pause ? /Checkpoint saved/ : /Both wallets restored/);
+    assert.equal(await page.textContent("#guide-paid"), "100");
+    assert.equal(await page.textContent("#guide-returned"), pause ? "60" : "100");
+    assert.equal(await page.textContent("#guide-left"), pause ? "40" : "0");
+    assert.equal(await page.locator("#live-results a").count(), 2);
+    assert.equal(await page.locator("#timeline a").count(), pause ? 7 : 8);
+    assert.match(await page.textContent("#timeline"), /Buyer 2 paid 40/);
+    if (!pause) assert.match(await page.textContent("#timeline"), /No second transfer/);
     if (pause) {
       await page.close();
       page = await context.newPage();
@@ -24,6 +31,7 @@ async function demo(pause) {
       await page.click('[data-jump="batch-card"]');
       await page.waitForSelector("#batch-resume");
       assert.equal(await page.inputValue("#event-id"), event);
+      assert.match(await page.textContent("#timeline"), /Checkpoint saved/);
       const refunds = [];
       page.on("request", request => {
         if (request.method() === "POST" && request.url().endsWith("/refunds")) refunds.push(request.postDataJSON().amount);
