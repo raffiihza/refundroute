@@ -4,8 +4,9 @@
 
 Stellar Hacks: Full Orbit submission · Stellar testnet · MIT licensed
 
-- **[Testnet app](https://refundroute.pages.dev)** · [30-second recorded tour](https://refundroute.pages.dev/proof.html#tour) · [Verify results](https://refundroute.pages.dev/proof.html). These routes require the event-aware build. For a local preview, use `scripts/demo.sh` and open `/proof.html#tour` or `/#app`.
+- **[Testnet app](https://refundroute.pages.dev)** · [30-second recorded tour](https://refundroute.pages.dev/proof.html#tour) · [Verify results](https://refundroute.pages.dev/proof.html). For a local preview, use `scripts/demo.sh` and open `/proof.html#tour` or `/#app`.
 - **[Watch the animated demo on YouTube](https://youtu.be/ZIz0qwyECIU)** (82 seconds, English narration and subtitles). Follow one cancelled Orbit Fest ticket from checkout to a full refund.
+- **[Live app escrow](https://stellar.expert/explorer/testnet/contract/CA3A3AFXTC7B53Y7IZJMDP25VQMSFU7UWSSTQFLQI3PFDMGJQWCK3VGS)** · same WASM hash as the recorded proof escrow below
 - **[Recorded proof escrow](https://stellar.expert/explorer/testnet/contract/CAIHMU56TNKQPS5FCDDH4L4KOE2GZBVTAK3IIWNUPCRNMN3SUPYYP5MW)** · [26-step contract run](evidence/testnet/e2e-20261228T080730Z.md) · [Browser settlement](evidence/testnet/cancellation.json) · [Proof manifest](app/public/proof.json)
 
 ## For judges
@@ -77,7 +78,7 @@ RefundRoute and an exchange-refund tool such as [Backstub](https://github.com/Vu
 
 ### What we still have to validate
 
-We have not interviewed organisers yet, so these are assumptions with the test that would confirm or reject each one (from the product spec):
+We have not interviewed organisers yet, so these are assumptions with the test that would confirm or reject each one:
 
 | Assumption | Test | We'd go ahead if |
 |---|---|---|
@@ -175,14 +176,14 @@ node app/test/concurrent.mjs http://localhost:8787  # opt-in: four fresh wallets
 scripts/e2e.sh                        # the test plan against your testnet deployment (~4 min), writes evidence/testnet/
 ```
 
-**Existing `refundroute.pages.dev` deployment:** the [replacement testnet escrow](https://stellar.expert/explorer/testnet/tx/0c45ced8fb00d0d3015446d46363c832b07abcc475bf5c4cc0dd3f1c10d9c081) uses the original Pages merchant and TUSD7 token. When deploying the event-aware app, change only the Pages `CONTRACT_ID` binding to `CA3A3AFXTC7B53Y7IZJMDP25VQMSFU7UWSSTQFLQI3PFDMGJQWCK3VGS`. Preserve the existing keys and token settings. Keep the old escrow and its compatible app available for outstanding tickets; orders do not migrate. Recorded receipts and benchmark data remain tied to the separate proof escrow.
+**Existing `refundroute.pages.dev` deployment:** the [replacement testnet escrow](https://stellar.expert/explorer/testnet/tx/0c45ced8fb00d0d3015446d46363c832b07abcc475bf5c4cc0dd3f1c10d9c081) uses the original Pages merchant and TUSD7 token. Its contract ID is `CA3A3AFXTC7B53Y7IZJMDP25VQMSFU7UWSSTQFLQI3PFDMGJQWCK3VGS`. Recorded receipts and benchmark data use the separate proof escrow.
 
 **Other deployments:** to replace a pre-event contract, run `scripts/setup-testnet.sh --redeploy` from the project root using your own identities. Configure matching IDs and keys together. Deploy the web app from `app/`, either way:
 
 - **Cloudflare Workers:** set `[vars]` in [`app/wrangler.toml`](app/wrangler.toml), then run `npx wrangler secret put MERCHANT_SECRET`, `npx wrangler secret put ISSUER_SECRET` and `npm run deploy`.
 - **Cloudflare Pages** (an existing `refundroute` project): run `npm run deploy:pages`. It bundles the worker into `public/_worker.js` (Pages advanced mode). Set the variables from the configuration table with `npx wrangler pages secret put <NAME> --project-name refundroute`.
 
-After deploying, run `node app/check-deploy.mjs https://refundroute.pages.dev` from the repository root. This read-only demo check catches old pages, HTML fallbacks, missing bundles, missing faucet configuration and misconfigured event contracts. Confirm the tour in a private browser, then run a two-buyer cancellation. If you replace the video, update both the link in `app/public/index.html` and the README link and chapters. The existing chapters refer to the original animation.
+After deploying, run `node app/check-deploy.mjs https://refundroute.pages.dev` from the repository root. This read-only demo check catches old pages, HTML fallbacks, missing bundles, missing faucet configuration and misconfigured event contracts. Confirm the tour in a private browser, then run a two-buyer cancellation.
 
 ## Testnet evidence
 
@@ -228,7 +229,7 @@ Also covered: authorization (`each_action_requires_exactly_its_owner`, `unsigned
 contracts/escrow/     Soroban contract (Rust, soroban-sdk 30) and tests
 app/src/              Cloudflare Worker: JSON API + escrow adapter (Stellar JS SDK 17, RPC only)
 app/client/           Browser UI and test wallet, bundled by esbuild into app/public/build/
-app/public/           index.html, styles.css
+app/public/           Home, proof and receipt pages, styles, recorded proof and benchmark data
 app/test/             node:test suite; test/ui/ drives the built UI in Chromium
 scripts/              demo.sh, setup-testnet.sh, e2e.sh
 evidence/testnet/     e2e results (markdown) and raw CLI logs
