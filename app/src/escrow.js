@@ -11,7 +11,7 @@ import {
   Account, Address, Asset, BASE_FEE, Contract, Keypair, Networks, Operation, StrKey,
   TransactionBuilder, nativeToScVal, scValToNative, xdr,
 } from "@stellar/stellar-sdk/base";
-import { contractError, toUnits } from "./shared.js";
+import { contractError, fromUnits, toUnits } from "./shared.js";
 
 export class HttpError extends Error {
   constructor(status, code, message, extra = {}) {
@@ -262,9 +262,14 @@ export function escrow(env) {
     /** Unsigned `pay` restating the stored terms, for the buyer to verify and sign. */
     async preparePay(id, payer) {
       const o = await assertPayer(id, payer);
-      const { tx } = await prepare(payer, "pay", [
-        arg.bytes(id), arg.i128(o.price), arg.address(env.SAC_ID), arg.u64(o.dispute_until),
-      ]);
+      const args = [arg.bytes(id), arg.i128(o.price), arg.address(env.SAC_ID), arg.u64(o.dispute_until)];
+      const { tx } = await prepare(payer, "pay", args).catch(async (error) => {
+        // `pay` never raises these two itself: they are the token contract's own 10
+        // (short balance) and 13 (no trustline), whose numbers overlap the escrow's.
+        if (!["DeadlineNotReached", "HoldActive"].includes(error.code)) throw error;
+        const { token } = await wallet(payer);
+        throw new HttpError(422, "LowBalance", `This wallet needs ${fromUnits(o.price)} ${env.ASSET_CODE} to pay and holds ${fromUnits(token ?? 0)}. Fund it, then try again.`);
+      });
       return { xdr: tx.toXDR() };
     },
 

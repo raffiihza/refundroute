@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { extname, join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
 import { chromium } from "playwright";
-import { Account, Asset, Operation, TransactionBuilder } from "@stellar/stellar-sdk/base";
+import { Account, Asset, Contract, Operation, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk/base";
 
 const PUBLIC = new URL("../../public/", import.meta.url).pathname;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".map": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
@@ -160,6 +160,56 @@ test("Connect explains a missing extension instead of hanging", async () => {
   assert.ok(await page.isEnabled("#wallet-create"));
 });
 
+test("checkout waits for a funded wallet and a price it can pay", async () => {
+  const wallet = (token) => ({ address: PAYER, exists: true, xlm: "100000000", token });
+  await open({
+    [`GET wallets/${PAYER}`]: () => [200, wallet("0")],
+    [`POST wallets/${PAYER}/fund`]: () => [200, { wallet: wallet("10000000000") }],
+  }, "#app", [extension, { address: PAYER, passphrase: config.passphrase }]);
+  await page.click("#wallet-connect");
+  await page.waitForSelector("#checkout-submit >> text=Fund your wallet first");
+  assert.ok(await page.isDisabled("#checkout-submit"));
+  assert.equal(await page.textContent("#wallet-tag"), "Needs funding");
+  await page.click("#wallet-topup");
+  await page.waitForSelector("#checkout-submit:enabled");
+  await page.fill("#checkout-price", "1000.01");
+  await page.click("#checkout-submit");
+  assert.match(await page.textContent("#checkout-status"), /holds 1,000\.00 TUSD7/);
+  assert.ok(!requests.some(({ key }) => key === "POST orders"));
+});
+
+test("a payment prepared too long ago is prepared again before signing", async () => {
+  const unpaid = { ...order(ORDER, "Open", "0", "0"), price: "1000000000", pay_until: "4000000000" };
+  const xdr = new TransactionBuilder(new Account(PAYER, "0"), { fee: "100", networkPassphrase: config.passphrase })
+    .addOperation(new Contract(config.contract).call("pay",
+      nativeToScVal(Buffer.from(ORDER, "hex"), { type: "bytes" }), nativeToScVal(1_000_000_000n, { type: "i128" }),
+      nativeToScVal(config.sac, { type: "address" }), nativeToScVal(4_000_000_000n, { type: "u64" })))
+    .setTimeout(300).build().toXDR();
+  await open({
+    ...orderApi,
+    [`GET orders/${ORDER}`]: () => [200, unpaid],
+    [`GET wallets/${PAYER}`]: () => [200, { address: PAYER, exists: true, xlm: "100000000", token: "10000000000" }],
+    [`POST orders/${ORDER}/pay`]: () => [200, { xdr }],
+    "POST transactions": () => [422, { error: { code: "Stop", message: "Stopped by the test." } }],
+  }, "#app", [extension, { address: PAYER, passphrase: config.passphrase }]);
+  await page.clock.install();
+  await page.click("#wallet-connect");
+  await page.waitForSelector("#checkout-submit:enabled");
+  await page.evaluate((id) => { location.hash = `order=${id}`; }, ORDER);
+  await page.waitForSelector("#buyer-terms >> text=up to");
+  await page.clock.fastForward(250_000);
+  await page.click("#pay-submit");
+  await page.waitForSelector("#buyer-status >> text=Stopped by the test.");
+  assert.equal(requests.filter(({ key }) => key === `POST orders/${ORDER}/pay`).length, 2);
+});
+
+test("a malformed order id is explained", async () => {
+  await open({});
+  await page.fill("#lookup-id", "abc123");
+  await page.press("#lookup-id", "Enter");
+  await page.waitForSelector("#lookup-status >> text=Enter the full 64-character order id.");
+});
+
 test("the primary event guide pauses between steps and retains Activity after closing", async () => {
   await open(orderApi, "");
   await page.setViewportSize({ width: 360, height: 800 });
@@ -271,6 +321,26 @@ test("event cancellation refunds every live order and reports replays", async ()
   assert.equal(await page.textContent("#batch-status"), "Last run: 1 refunded, 1 already refunded. No balance outstanding.");
   const sent = requests.filter((r) => r.key.endsWith("/refunds")).map((r) => [r.key, r.body.amount, r.body.expected_version]);
   assert.deepEqual(sent, [[`POST orders/${ORDER}/refunds`, "300000000", 2], [`POST orders/${second.id}/refunds`, "250000000", 1]]);
+});
+
+test("a bulk refund updates the connected wallet's balance without a reload", async () => {
+  const hash = "44".repeat(32);
+  let settled = false;
+  await open({
+    "GET orders": request => {
+      const event = new URL(request.url()).searchParams.get("event");
+      const ticket = { ...partial, event, ...(settled && { phase: "Refunded", remaining: "0", refunded: partial.paid }) };
+      return [200, { event, count: 1, cancelled: true, orders: [ticket] }];
+    },
+    [`GET wallets/${PAYER}`]: () => [200, { address: PAYER, exists: true, xlm: "100000000", token: settled ? "10000000000" : "9700000000" }],
+    [`POST orders/${ORDER}/refunds`]: () => [202, { request: "55".repeat(32), hash }],
+    [`GET transactions/${hash}`]: () => { settled = true; return [200, { status: "SUCCESS" }]; },
+  }, "#app", [extension, { address: PAYER, passphrase: config.passphrase }]);
+  await page.click("#wallet-connect");
+  await page.waitForSelector("#wallet-token >> text=970.00");
+  await page.click("#batch-run");
+  await page.waitForSelector("#batch-status >> text=Last run");
+  await page.waitForSelector("#wallet-token >> text=1,000.00");
 });
 
 test("a buyer viewing someone else's order sees who it is bound to", async () => {

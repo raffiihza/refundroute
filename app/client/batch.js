@@ -97,7 +97,7 @@ function start() {
   const targets = (orders ?? []).filter((o) => LIVE.includes(o.phase) && BigInt(o.remaining) > 0n);
   const total = sum(targets, "remaining");
   if (!orders?.length || (cancelled && !targets.length)) return;
-  if (!confirm(`${cancelled ? "Resume" : "Permanently cancel"} ${event}? This stops sales and merchant payouts. Refund ${amount(total)} across ${targets.length} paid orders. Released funds cannot be recovered.`)) return;
+  if (!confirm(`${cancelled ? "Resume" : "Permanently cancel"} ${event}? This stops sales and merchant payouts. Refund ${amount(total)} across ${targets.length} paid order${targets.length === 1 ? "" : "s"}. Released funds cannot be recovered.`)) return;
   savePlan({ count: orders.length, items: refundPlan(orders), locked: cancelled });
   run();
 }
@@ -166,7 +166,7 @@ async function run() {
       hooks.log(item.order, {
         kind: OUTCOME[item.status][0] || "info",
         title: item.status === "replayed" ? `${title}: already done` : `${title}: ${OUTCOME[item.status][1].toLowerCase()}`,
-        detail: item.note || `Batch run, request key ${item.key.slice(0, 8)}`,
+        detail: item.note || `Batch run, request key ${item.key}`,
         hash: item.hash,
       });
     }
@@ -227,7 +227,7 @@ export function render() {
   $("export").disabled = Boolean(busy) || !list.length;
   btn.disabled = Boolean(busy) || !list.length || (cancelled && !live.length) || left.length > 0;
   btn.setAttribute("aria-busy", String(busy && hooks.busy() === "batch"));
-  btn.textContent = live.length ? `${cancelled ? "Refund" : "Cancel & refund"} ${amount(total)} · ${live.length} order${live.length > 1 ? "s" : ""}` : !cancelled && list.some(order => order.phase === "Open") ? "Cancel sales" : "Nothing left to refund";
+  btn.textContent = live.length ? `${cancelled ? "Refund" : "Cancel & refund"} ${amount(total)} · ${live.length} order${live.length === 1 ? "" : "s"}` : !cancelled && list.some(order => order.phase === "Open") ? "Cancel sales" : "Nothing left to refund";
   if (!live.length && !list.some(order => order.phase === "Open")) btn.disabled = true;
   $("batch-refresh").disabled = busy;
 
@@ -238,7 +238,7 @@ export function render() {
   }
   const done = orders && cancelled && !live.length && p && !left.length ? p.items : null;
   if (cancelled && live.length && !busy && !$("batch-status").textContent) {
-    setStatus($("batch-status"), `Sales locked. ${amount(total)} still outstanding across ${live.length} orders.`, "warn");
+    setStatus($("batch-status"), `Sales locked. ${amount(total)} still outstanding across ${live.length} order${live.length === 1 ? "" : "s"}.`, "warn");
   }
   if (done && !busy && !$("batch-status").textContent) {
     const count = (s) => done.filter((i) => i.status === s).length;

@@ -1,7 +1,8 @@
 // Routing and input validation; none of these requests reach Stellar RPC.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Keypair } from "@stellar/stellar-sdk/base";
+import { Account, Keypair, SorobanDataBuilder, nativeToScVal } from "@stellar/stellar-sdk/base";
+import { Server } from "@stellar/stellar-sdk/rpc";
 import worker from "../src/worker.js";
 import { simulate, validateDeployment, withSigner } from "../src/escrow.js";
 
@@ -131,6 +132,30 @@ test("refunds require an idempotency key and the reviewed version", async () => 
   for (const bad of [{ idempotency_key: "short" }, { idempotency_key: undefined }, { expected_version: -1 }, { amount: "-1" }]) {
     assert.equal((await call("POST", `/api/orders/${ORDER}/refunds`, { ...ok, ...bad }))[0], 400, JSON.stringify(bad));
   }
+});
+
+test("a payment the wallet cannot cover says so, and other refusals keep their own reason", async (t) => {
+  const payer = Keypair.random().publicKey();
+  const stored = { payer, price: 50_000_000_000n, paid: 0n, refunded: 0n, released: 0n, pay_until: 1n, dispute_until: 2n };
+  let refuse;
+  t.mock.method(Server.prototype, "getAccount", async (id) => new Account(id, "0"));
+  t.mock.method(Server.prototype, "getAccountEntry", async () => ({ balance: 100_000_000n }));
+  t.mock.method(Server.prototype, "getAssetBalance", async () => ({ balanceEntry: { amount: "10000000000" } }));
+  t.mock.method(Server.prototype, "simulateTransaction", async (tx) =>
+    tx.source === payer ? refuse()
+      : { _parsed: true, transactionData: new SorobanDataBuilder(), result: { auth: [], retval: nativeToScVal(stored) } });
+  const pay = async () => (await call("POST", `/api/orders/${ORDER}/pay`, { payer }))[1].error;
+  const contract = (code) => () => ({ error: `HostError: Error(Contract, #${code})` });
+  for (const code of [10, 13]) { // the token's own numbers for a short balance and a missing trustline
+    refuse = contract(code);
+    assert.deepEqual(await pay(), { code: "LowBalance", message: "This wallet needs 5,000.00 TUSD7 to pay and holds 1,000.00. Fund it, then try again." });
+  }
+  refuse = contract(9);
+  assert.equal((await pay()).code, "DeadlinePassed");
+  refuse = contract(15);
+  assert.equal((await pay()).code, "Cancelled");
+  refuse = () => { throw new Error("offline"); };
+  assert.equal((await pay()).code, "Upstream");
 });
 
 test("the relay rejects envelopes that are not buyer escrow calls", async () => {

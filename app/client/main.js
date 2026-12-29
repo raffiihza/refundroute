@@ -121,6 +121,7 @@ async function refreshWallet() {
   if (!state.kp) return;
   state.balances = await api(`wallets/${me()}`).catch(() => state.balances);
   renderWallet();
+  renderBuyer();
 }
 
 async function openOrder({ price, payMinutes, disputeMinutes }) {
@@ -137,12 +138,13 @@ async function openOrder({ price, payMinutes, disputeMinutes }) {
 async function preparePay() {
   const o = state.order;
   const { xdr } = await api(`orders/${o.id}/pay`, { payer: me() });
-  state.pay = { id: o.id, xdr, fee: wallet.maxFee(xdr, state.config.passphrase) };
+  state.pay = { id: o.id, xdr, fee: wallet.maxFee(xdr, state.config.passphrase), at: Date.now() };
 }
 
 async function pay() {
   const o = state.order;
-  if (state.pay?.id !== o.id) await preparePay();
+  // The envelope is prepared when the order loads and expires after five minutes.
+  if (state.pay?.id !== o.id || Date.now() - state.pay.at > 240_000) await preparePay();
   const signed = await wallet.signCall(state.kp, state.pay.xdr, state.config.passphrase, {
     contract: state.config.contract,
     method: "pay",
@@ -533,8 +535,9 @@ function renderWallet() {
   const tag = $("wallet-tag");
   if (!state.kp) { tag.textContent = ""; tag.className = "tag"; return; }
   const funded = b?.token != null;
-  tag.textContent = !b ? "" : funded ? "Funded" : "Needs funding";
-  tag.className = `tag ${funded ? "ok" : "warn"}`;
+  const spendable = funded && BigInt(b.token) > 0n;
+  tag.textContent = !b ? "" : spendable ? "Funded" : "Needs funding";
+  tag.className = `tag ${spendable ? "ok" : "warn"}`;
   $("wallet-token").textContent = b ? (funded ? fromUnits(b.token) : "0.00") : "…";
   $("wallet-xlm").textContent = b ? `${fromUnits(b.xlm)} XLM` : "";
   $("wallet-address").textContent = me();
@@ -543,6 +546,7 @@ function renderWallet() {
   $("wallet-topup").textContent = funded ? assetText("Top up TUSD7") : "Fund wallet";
   $("wallet-topup").disabled = Boolean(state.busy);
   busy($("wallet-topup"), "wallet");
+  $("wallet-forget").textContent = state.kp.signEnvelope ? "Disconnect wallet" : "Forget wallet";
 }
 
 function phaseLabel(o) {
@@ -571,8 +575,9 @@ function renderBuyer() {
 
   const source = document.querySelector("input[name=source]:checked").value;
   const submit = $("checkout-submit");
-  submit.disabled = Boolean(state.busy) || (source === "wallet" && !state.kp);
-  submit.textContent = source === "exchange" ? "Continue" : state.kp ? "Continue to checkout" : "Create a wallet first";
+  const unfunded = Boolean(state.balances) && BigInt(state.balances.token ?? 0) === 0n;
+  submit.disabled = Boolean(state.busy) || (source === "wallet" && (!state.kp || unfunded));
+  submit.textContent = source === "exchange" ? "Continue" : !state.kp ? "Create a wallet first" : unfunded ? "Fund your wallet first" : "Continue to checkout";
   busy(submit, "open");
   $("terms-pay").textContent = $("checkout-pay").value || "?";
   $("terms-dispute").textContent = $("checkout-dispute").value || "?";
@@ -834,9 +839,13 @@ function bind() {
     render();
     await fundWallet();
   });
-  $("wallet-topup").onclick = () => run("wallet", $("wallet-status"), fundWallet);
+  $("wallet-topup").onclick = () => run("wallet", $("wallet-status"), async () => {
+    await fundWallet();
+    setStatus($("buyer-status"), "");
+  });
   $("wallet-forget").onclick = () => {
-    if (!confirm("Forget this test wallet? Its testnet funds stay on-chain but this browser loses the key.")) return;
+    if (!confirm(state.kp.signEnvelope ? "Disconnect this wallet? You can connect it again at any time."
+      : "Forget this test wallet? Its testnet funds stay on-chain but this browser loses the key.")) return;
     wallet.forget();
     Object.assign(state, { kp: null, balances: null, pay: null });
     setStatus($("wallet-status"), "");
@@ -866,6 +875,10 @@ function bind() {
       render();
       return;
     }
+    if (state.balances && BigInt(state.balances.token ?? 0) < price) {
+      setStatus($("checkout-status"), `This wallet holds ${amount(state.balances.token ?? 0)}. Enter a lower price.`, "bad");
+      return;
+    }
     run("open", $("checkout-status"), () => openOrder({
       price,
       payMinutes: Number($("checkout-pay").value),
@@ -889,19 +902,25 @@ function bind() {
     const id = $("lookup-id").value.trim().toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(id)) {
       $("lookup-id").setAttribute("aria-invalid", "true");
+      setStatus($("lookup-status"), "Enter the full 64-character order id.", "bad");
       return;
     }
     $("lookup-id").setAttribute("aria-invalid", "false");
+    setStatus($("lookup-status"), "");
     $("lookup-id").value = "";
     location.hash = `order=${id}`;
   };
 
-  $("refund-amount").oninput = renderRefund;
+  $("refund-amount").oninput = () => {
+    setStatus($("refund-status"), "");
+    renderRefund();
+  };
   $("refund-chips").onclick = (ev) => {
     const pct = ev.target.closest("[data-pct]")?.dataset.pct;
     if (!pct || !state.order) return;
     const units = pct === "rest" ? BigInt(state.order.remaining) : (BigInt(state.order.price) * BigInt(pct)) / 100n;
     $("refund-amount").value = fromUnits(units, false);
+    setStatus($("refund-status"), "");
     renderRefund();
   };
   $("refund-form").onsubmit = (ev) => {
@@ -1042,7 +1061,10 @@ batch.init({
     log(order, entry);
     if (logOf(eventLog()).length) log(eventLog(), { ...entry, detail: `Ticket ${short(order)} · ${entry.detail}` });
   },
-  changed: () => state.order?.id && loadOrder(state.order.id),
+  changed: () => {
+    refreshWallet();
+    if (state.order?.id) loadOrder(state.order.id);
+  },
 });
 bind();
 render();

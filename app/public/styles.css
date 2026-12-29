@@ -146,6 +146,7 @@ h1, h2 { font: 710 40px/1.08 var(--display); letter-spacing: -.045em; margin: 0 
 .body { margin: 0 0 14px; color: var(--ink-2); }
 .body.small, .fine { font-size: 13px; color: var(--ink-3); margin: 0; }
 .fine code { color: var(--ink-2); }
+#buyer-pay-note { margin-bottom: 12px; }
 .tag { font-size: 12px; font-weight: 600; color: var(--ink-2); background: #eef2f4; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
 .tag:empty { display: none; }
 .tag.warn { color: var(--warn); background: var(--warn-soft); }
