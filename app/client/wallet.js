@@ -22,7 +22,10 @@ export function forget() {
 }
 
 export async function connect() {
-  const extension = await import("@stellar/freighter-api");
+  // CommonJS package: a dynamic import exposes its API only as `default`.
+  const { default: extension } = await import("@stellar/varial-sdk");
+  // requestAccess never settles without the extension; isConnected times out.
+  if (!(await extension.isConnected()).isConnected) throw new Error("Install the Varial or Freighter extension, then reload this page.");
   const { address, error } = await extension.requestAccess();
   if (error || !address) throw new Error(error?.message || "Unlock Varial / Freighter and allow access.");
   return { publicKey: () => address, async signEnvelope(envelope, networkPassphrase) {

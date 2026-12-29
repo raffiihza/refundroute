@@ -529,6 +529,7 @@ function renderWallet() {
   $("wallet-ready").hidden = !state.kp;
   $("wallet-connect").disabled = $("wallet-create").disabled = Boolean(state.busy);
   busy($("wallet-create"), "wallet");
+  busy($("wallet-connect"), "connect");
   const tag = $("wallet-tag");
   if (!state.kp) { tag.textContent = ""; tag.className = "tag"; return; }
   const funded = b?.token != null;
@@ -818,7 +819,7 @@ function copy(text) {
 }
 
 function bind() {
-  $("wallet-connect").onclick = () => run("wallet", $("wallet-status"), async () => {
+  $("wallet-connect").onclick = () => run("connect", $("wallet-status"), async () => {
     state.kp = await wallet.connect();
     await refreshWallet();
   });

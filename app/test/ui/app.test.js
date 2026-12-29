@@ -45,10 +45,11 @@ after(async () => {
   server?.close();
 });
 
-/** Routes /api/* to `handlers[METHOD path]`, recording every call. */
-async function open(handlers, hash = "#app") {
+/** Routes /api/* to `handlers[METHOD path]`, recording every call. `init` is addInitScript(script, arg). */
+async function open(handlers, hash = "#app", init) {
   requests = [];
   page = await browser.newPage();
+  if (init) await page.addInitScript(...init);
   page.on("dialog", (d) => d.accept());
   await page.route("**/api/**", async (route) => {
     const req = route.request();
@@ -119,6 +120,44 @@ test("Run demo starts the guided flow, and shows funding errors in the app", asy
   assert.ok(requests.some(({ key }) => key.startsWith("POST wallets/") && key.endsWith("/fund")));
   await page.click("#demo-stop");
   assert.ok(await page.isHidden("#demo-bar"));
+});
+
+/** Stands in for the Varial / Freighter content script, which answers window messages. */
+function extension({ address, passphrase }) {
+  const reply = {
+    REQUEST_CONNECTION_STATUS: () => ({ isConnected: true }),
+    REQUEST_ACCESS: () => ({ publicKey: address }),
+    REQUEST_NETWORK_DETAILS: () => ({ networkDetails: { network: "TESTNET", networkPassphrase: passphrase } }),
+    SUBMIT_TRANSACTION: ({ transactionXdr }) => ({ signedTransaction: `signed:${transactionXdr}`, signerAddress: address }),
+  };
+  addEventListener("message", ({ data }) => {
+    if (data?.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
+    postMessage({ source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: data.messageId, ...reply[data.type](data) }, location.origin);
+  });
+}
+
+test("Connect uses the browser extension's account and signs the trustline with it", async () => {
+  await open({}, "#app", [extension, { address: PAYER, passphrase: config.passphrase }]);
+  let signed;
+  await page.route("**/api/wallets/*/fund", route => {
+    ({ signed } = route.request().postDataJSON());
+    if (signed) return route.fulfill({ json: { wallet: { token: "10000000000", xlm: "100000000" } } });
+    const tx = new TransactionBuilder(new Account(PAYER, "0"), { fee: "100", networkPassphrase: config.passphrase })
+      .addOperation(Operation.changeTrust({ asset: new Asset(config.asset.code, config.asset.issuer) })).setTimeout(60).build();
+    return route.fulfill({ json: { sign: tx.toXDR() } });
+  });
+  await page.click("#wallet-connect");
+  await page.waitForSelector(`#wallet-address >> text=${PAYER}`);
+  await page.click("#wallet-topup");
+  await page.waitForSelector("#wallet-status >> text=Wallet ready.");
+  assert.match(signed, /^signed:/);
+});
+
+test("Connect explains a missing extension instead of hanging", async () => {
+  await open({});
+  await page.click("#wallet-connect");
+  await page.waitForSelector("#wallet-status >> text=Install the Varial or Freighter extension");
+  assert.ok(await page.isEnabled("#wallet-create"));
 });
 
 test("the primary event guide pauses between steps and retains Activity after closing", async () => {
